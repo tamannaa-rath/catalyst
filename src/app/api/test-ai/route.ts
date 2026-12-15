@@ -1,9 +1,10 @@
+import { connection } from "next/server";
 import { askJSON } from "@/lib/ai";
 import { QuizSchema } from "@/lib/schemas";
 
-export const dynamic = "force-dynamic";
-
 export async function GET() {
+  await connection();
+
   try {
     const quiz = await askJSON(
       `Write 2 multiple-choice questions for Grade 7 students in India on photosynthesis.
