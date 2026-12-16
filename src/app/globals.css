@@ -14,15 +14,31 @@
   --color-muted: #5E5A7A;
   --color-oops-bg: #FFE1DC;
   --color-oops-ink: #9A2F22;
+
+  /* Lines, soft fills and chip colours from the wireframes */
+  --color-line: #E2DEF7;
+  --color-brand-soft: #D9D4FF;
+  --color-brand-light: #B7B0FF;
+  --color-marigold-soft: #FFE3A6;
+  --color-marigold-wash: #FFF4D9;
+  --color-mint-soft: #C9F0DF;
+  --color-mint-wash: #DDF7EC;
+  --color-flame-light: #FFD25A;
+  --color-unlit: #DAD6F0;
 }
 
 @theme inline {
-  --font-heading: var(--font-baloo);
-  --font-body: var(--font-nunito);
+  --font-heading: var(--font-baloo), system-ui, sans-serif;
+  --font-body: var(--font-nunito), var(--font-deva), system-ui, sans-serif;
 }
 
 body {
   background: var(--color-bg);
   color: var(--color-ink);
-  font-family: var(--font-body), system-ui, sans-serif;
+  font-family: var(--font-nunito), var(--font-deva), system-ui, sans-serif;
+}
+
+/* Baloo 2 has Devanagari built in, so Hindi headings match English ones. */
+h1, h2, h3 {
+  font-family: var(--font-baloo), system-ui, sans-serif;
 }
