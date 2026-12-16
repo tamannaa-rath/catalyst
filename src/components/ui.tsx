@@ -8,7 +8,7 @@ const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boo
 
 export function Screen({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <main className={cx("mx-auto flex min-h-dvh w-full max-w-[390px] flex-col gap-5 px-5 py-6", className)}>
+    <main className={cx("mx-auto flex min-h-dvh w-full max-w-97.5 flex-col gap-5 px-5 py-6", className)}>
       {children}
     </main>
   );
@@ -28,7 +28,7 @@ const buttonClass = (tone: Tone, className?: string) =>
   cx(
     "inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl px-5",
     "font-heading text-xl font-extrabold no-underline select-none",
-    "transition-[transform,box-shadow] duration-75 active:translate-y-[5px] active:shadow-none",
+    "transition-[transform,box-shadow] duration-75 active:translate-y-1.25 active:shadow-none",
     "disabled:pointer-events-none disabled:opacity-50",
     "focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brand-light",
     BUTTON_TONES[tone],
@@ -110,7 +110,7 @@ export function PinDots({ filled, length = 4, wrong }: { filled: number; length?
         <span
           key={i}
           className={cx(
-            "size-[18px] rounded-full border-[3px]",
+            "size-4.5 rounded-full border-3",
             wrong ? "border-oops-ink bg-oops-bg" : i < filled ? "border-brand bg-brand" : "border-brand-light bg-white",
           )}
         />
