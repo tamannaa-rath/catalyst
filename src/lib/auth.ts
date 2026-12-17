@@ -2,8 +2,7 @@ import "server-only";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 
-export const PICTURES = ["star", "kite", "fish", "sun", "leaf", "ball"] as const;
-export type Picture = (typeof PICTURES)[number];
+export { PICTURES, type Picture } from "@/lib/pictures";
 
 const MAX_TRIES = 5; // matches the wireframe: "5 tries left before a short wait"
 const WAIT_MINUTES = 5;

@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { chooseWho } from "./actions";
 
 // TEMPORARY: lets you jump in as any demo person until real logins exist (Phase 4).
-export default function DemoPage() {
+export default function DemoPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   return (
     <Screen>
       <header className="flex items-center gap-3">
@@ -16,7 +16,7 @@ export default function DemoPage() {
         </div>
       </header>
       <Suspense fallback={<p className="font-semibold text-muted">Loading people…</p>}>
-        <People />
+        <People searchParams={searchParams} />
       </Suspense>
     </Screen>
   );
@@ -24,7 +24,8 @@ export default function DemoPage() {
 
 type Row = { id: string; role: string; name: string; parent_id: string | null; classes: { name: string } | null };
 
-async function People() {
+async function People({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const next = (await searchParams).next ?? "";
   const { data, error } = await db
     .from("people")
     .select("id, role, name, parent_id, classes:class_id (name)")
@@ -39,20 +40,21 @@ async function People() {
 
   return (
     <>
-      <Group title="Teachers" people={teachers} />
-      <Group title="Parents" people={parents} />
-      <Group title="Children" people={children} />
+      <Group title="Teachers" people={teachers} next={next} />
+      <Group title="Parents" people={parents} next={next} />
+      <Group title="Children" people={children} next={next} />
     </>
   );
 }
 
-function Group({ title, people }: { title: string; people: Row[] }) {
+function Group({ title, people, next }: { title: string; people: Row[]; next: string }) {
   return (
     <Card>
       <h2 className="text-xl font-extrabold">{title}</h2>
       {people.map((p) => (
         <form key={p.id} action={chooseWho}>
           <input type="hidden" name="personId" value={p.id} />
+          <input type="hidden" name="next" value={next} />
           <button
             type="submit"
             className="flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 border-line bg-white px-4 text-left active:bg-bg"

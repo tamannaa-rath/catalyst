@@ -43,6 +43,7 @@ const SYSTEM = `You write short multiple-choice quiz questions for school childr
 Rules:
 - Simple English a child of the given grade reads easily. Short sentences. Indian names, food and places are welcome.
 - Exactly 4 options, exactly ONE correct. Wrong options must be believable: use the mistakes children of this age really make.
+- Keep every option SHORT: 1–4 words, at most 30 characters (they appear on small buttons and, later, on game doors). Put any detail in the question, not the options.
 - No "all of the above", "none of the above", or trick wording. No negatives like "Which is NOT…" unless needed.
 - "why": one or two friendly sentences explaining the right answer, written to the child.
 - "concept": a short, reusable label for the idea being tested (3–6 words, e.g. "Chlorophyll absorbs sunlight"). Questions testing the same idea must use the same label.
@@ -68,7 +69,10 @@ Return JSON only, in this shape:
 
   const schema = z.object({
     questions: z
-      .array(QuestionSchema.refine((q) => new Set(q.options.map((o) => o.trim().toLowerCase())).size === 4, "options must all be different"))
+      .array(
+        QuestionSchema.refine((q) => new Set(q.options.map((o) => o.trim().toLowerCase())).size === 4, "options must all be different")
+          .refine((q) => q.options.every((o) => o.trim().length <= 40), "every option must be 1–4 words (40 characters at most)"),
+      )
       .length(n),
   });
 

@@ -1,0 +1,103 @@
+"use client";
+
+import Link from "next/link";
+import { Button } from "@/components/ui";
+import type { Quiz } from "@/lib/student";
+import { useQuizRun } from "./useQuizRun";
+
+const CHEERS = ["Nice one!", "You got it!", "Brilliant!", "Spot on!", "Yes!"];
+
+// S4 · Pick an answer, then Check. S4b · Wrong: right answer + why. S4c · Last question → Finish.
+export function QuizScreen({ quiz }: { quiz: Quiz }) {
+  const run = useQuizRun(quiz);
+  const { question: q, result, picked } = run;
+  if (!q) return null;
+
+  const progress = Math.round(((run.index + (result ? 1 : 0)) / run.total) * 100);
+  const today = q.kind === "today";
+
+  return (
+    <div className="flex min-h-[calc(100dvh-3rem)] flex-col gap-5">
+      {/* Top: close + progress */}
+      <div className="flex items-center gap-3">
+        <Link href="/student" aria-label="Close quiz" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-2xl font-extrabold text-muted no-underline shadow-[0_3px_0_var(--color-line)]">
+          ×
+        </Link>
+        <div className="h-4 flex-1 overflow-hidden rounded-full bg-white" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Quiz progress">
+          <div className="h-full rounded-full bg-marigold transition-[width] duration-500" style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+
+      <span className={`self-start rounded-full px-3 py-1 text-[13px] font-extrabold ${today ? "bg-brand-soft text-brand" : "bg-marigold-wash text-[#6E4A00]"}`}>
+        {run.index + 1} of {run.total} · {today ? "Today" : "Revision"} · {q.concept}
+      </span>
+
+      <h1 className="text-[26px] leading-snug font-extrabold">{q.stem}</h1>
+
+      <div className="flex flex-col gap-3" role="radiogroup" aria-label="Answers">
+        {q.options.map((label, i) => {
+          const state = !result
+            ? picked === i ? "selected" : "idle"
+            : i === result.answerIndex ? "right" : i === picked ? "wrong" : "dim";
+          const styles = {
+            idle: "border-line bg-white shadow-[0_4px_0_var(--color-line)]",
+            selected: "border-brand bg-brand-soft shadow-[0_4px_0_var(--color-brand-light)]",
+            right: "border-go bg-mint-wash text-go-dark",
+            wrong: "border-oops-ink bg-oops-bg text-oops-ink",
+            dim: "border-line bg-white opacity-50",
+          }[state];
+          return (
+            <button
+              key={i}
+              type="button"
+              role="radio"
+              aria-checked={picked === i}
+              disabled={!!result || run.checking}
+              onClick={() => run.pick(i)}
+              className={`flex min-h-16 items-center gap-3 rounded-2xl border-3 px-4 py-3 text-left text-lg font-extrabold transition-colors ${styles}`}
+            >
+              <span className={`flex size-9 shrink-0 items-center justify-center rounded-full font-heading text-lg ${state === "selected" ? "bg-brand text-white" : state === "right" ? "bg-go text-white" : state === "wrong" ? "bg-oops-ink text-white" : "bg-bg"}`}>
+                {state === "right" ? "✓" : state === "wrong" ? "✗" : i + 1}
+              </span>
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Bottom: Check, or the result */}
+      <div className="mt-auto flex flex-col gap-3" aria-live="polite">
+        {run.error && <p role="alert" className="rounded-2xl bg-oops-bg p-3 font-bold text-oops-ink">{run.error}</p>}
+
+        {!result ? (
+          <Button onClick={run.check} disabled={picked === null || run.checking}>
+            {run.checking ? "Checking…" : "Check"}
+          </Button>
+        ) : (
+          <div className={`flex flex-col gap-3 rounded-[22px] p-4 ${result.correct ? "bg-mint-wash" : "bg-marigold-wash"}`}>
+            {result.correct ? (
+              <h2 className="text-2xl font-extrabold text-go-dark">{CHEERS[run.index % CHEERS.length]}</h2>
+            ) : (
+              <>
+                <h2 className="text-2xl font-extrabold">Not quite, and that&apos;s okay</h2>
+                <p className="font-extrabold text-go-dark">Right answer: {q.options[result.answerIndex]}</p>
+              </>
+            )}
+            <p className="font-semibold">{result.why}</p>
+            {!result.correct && <p className="text-sm font-bold text-muted">We&apos;ll bring this one back in a few days.</p>}
+
+            {run.isLast ? (
+              <Button tone="go" onClick={run.finish} disabled={run.finishing}>
+                {run.finishing ? "Saving…" : "Finish and keep my streak"}
+              </Button>
+            ) : (
+              <Button tone={result.correct ? "go" : "brand"} onClick={run.next}>
+                {result.correct ? "Continue" : "Got it, next"}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
