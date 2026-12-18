@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, getToday } from "@/lib/db";
-import { requireRole } from "@/lib/demo";
+import { requireRole } from "@/lib/session";
 import { COUNTS, LEVELS, makeShareCode, split, verifyQuestions, writeQuestions, type Level } from "@/lib/quiz";
 import { lessonQuestions, teacherClasses, teacherLesson } from "@/lib/teacher";
 

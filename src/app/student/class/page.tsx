@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Flame } from "@/components/Flame";
 import { Card, Screen } from "@/components/ui";
 import { db, getToday } from "@/lib/db";
-import { requireRole } from "@/lib/demo";
+import { requireRole } from "@/lib/session";
 import { classLitToday, regularsThisWeek, todaysQuiz, weekFor } from "@/lib/student";
 
 const TINTS = ["bg-mint-soft", "bg-marigold-soft", "bg-brand-soft", "bg-oops-bg"];

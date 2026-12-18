@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { Flame } from "@/components/Flame";
 import { ButtonLink, Card, Screen } from "@/components/ui";
 import { db } from "@/lib/db";
-import { getMe } from "@/lib/demo";
-import { familyOf } from "@/lib/student";
-import { pickChild } from "@/app/student/actions";
+import { FamilyList } from "@/components/FamilyList";
+import { familySession } from "@/lib/family";
+import { getMe } from "@/lib/session";
 
 // S1 · Opened from WhatsApp: who's taking today's quiz?
 export default function QuizLinkPage({ params }: { params: Promise<{ code: string }> }) {
@@ -30,14 +30,14 @@ async function Who({ params }: { params: Promise<{ code: string }> }) {
     );
   }
 
-  // Phase 4 replaces this with the phone's real login. For now the demo picker says whose phone it is.
+  // The link opens on a phone: a family phone (parent logged in) shows that family's children.
   const me = await getMe();
-  if (!me) redirect(`/demo?next=/q/${code}`);
+  if (!me) redirect(`/login?next=/q/${code}`);
   if (me.role === "teacher") {
     return <Message title="This link is for children" body="Children open it to take the quiz. You can see how it went in tomorrow's summary." />;
   }
-
-  const family = await familyOf(me);
+  const family = await familySession();
+  if (!family) redirect(`/login?next=/q/${code}`);
 
   return (
     <>
@@ -51,30 +51,9 @@ async function Who({ params }: { params: Promise<{ code: string }> }) {
         <p className="font-semibold text-muted">Tap your name.</p>
       </div>
 
-      <div className="flex flex-col gap-3">
-        {family.map((c) => (
-          <form key={c.id} action={pickChild}>
-            <input type="hidden" name="childId" value={c.id} />
-            <button
-              type="submit"
-              className="flex min-h-18 w-full items-center gap-4 rounded-[22px] bg-white px-4 text-left shadow-[0_4px_0_var(--color-line)] active:translate-y-1 active:shadow-none"
-            >
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-soft font-heading text-2xl font-extrabold">
-                {c.name.charAt(0)}
-              </span>
-              <span className="flex flex-col">
-                <span className="font-heading text-2xl leading-tight font-extrabold">{c.name}</span>
-                <span className="text-sm font-bold text-muted">Grade {c.grade} · {c.className}</span>
-              </span>
-            </button>
-          </form>
-        ))}
-        {family.length === 0 && (
-          <p className="rounded-2xl bg-marigold-wash p-4 font-semibold">No children are set up on this phone yet. Ask your parent to set you up.</p>
-        )}
-      </div>
+      <FamilyList kids={family.children} current={family.session.acting?.id} />
 
-      <ButtonLink href="/parent" tone="plain" className="mt-auto">I&apos;m the parent</ButtonLink>
+      <ButtonLink href={family.session.acting ? "/switch" : "/parent"} tone="plain" className="mt-auto">I&apos;m the parent</ButtonLink>
     </>
   );
 }

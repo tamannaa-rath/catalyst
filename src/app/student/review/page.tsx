@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ButtonLink, Card, Screen } from "@/components/ui";
 import { getToday } from "@/lib/db";
-import { requireRole } from "@/lib/demo";
+import { requireRole } from "@/lib/session";
 import { todaysQuiz } from "@/lib/student";
 
 // Review my answers (after finishing). Only shown once the quiz is finished, so it can't be used to peek.

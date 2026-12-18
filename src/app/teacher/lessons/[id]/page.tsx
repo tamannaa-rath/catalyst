@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Flame } from "@/components/Flame";
 import { TeacherBar } from "@/components/TeacherBar";
 import { ButtonLink, Card, Screen } from "@/components/ui";
-import { requireRole } from "@/lib/demo";
+import { requireRole } from "@/lib/session";
 import { QUIZ_CLOSES, QUIZ_OPENS, levelLabel, split } from "@/lib/quiz";
 import { lessonQuestions, teacherLesson } from "@/lib/teacher";
 import { ShareLink } from "./ShareLink";

@@ -2,26 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { z } from "zod";
 import { db, getToday } from "@/lib/db";
-import { actAs, getMe, requireRole } from "@/lib/demo";
+import { requireRole } from "@/lib/session";
 import { ensureVariant, recordAnswer } from "@/lib/revision";
-import { familyOf, getOrBuildQuiz, loadQuiz } from "@/lib/student";
-
-/* ---------- S1: a child taps their name ---------- */
-
-export async function pickChild(formData: FormData) {
-  const me = await getMe();
-  if (!me) redirect("/demo");
-
-  const childId = z.uuid().safeParse(formData.get("childId"));
-  const family = await familyOf(me);
-  // Only a child of this phone's family. Phase 4 puts the secret picture + PIN (S2) here.
-  if (!childId.success || !family.some((c) => c.id === childId.data)) redirect("/student");
-
-  await actAs(childId.data);
-  redirect("/student");
-}
+import { getOrBuildQuiz, loadQuiz } from "@/lib/student";
 
 /* ---------- S3: Start today's quiz ---------- */
 

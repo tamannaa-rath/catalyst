@@ -27,13 +27,15 @@ begin
   insert into people (role, name, phone) values ('teacher', 'Mr. Khan', '+919123456789');
   update classes set teacher_id = rao;
 
-  -- The parent starts with no PIN and no consent, and the children have no picture or PIN yet:
-  -- the demo walks through setting them (parent PIN 1234; Riya star/1111, Arjun kite/2222, Meera fish/3333).
-  insert into people (role, name, phone) values ('parent', 'Neha Sharma', '+919876543210') returning id into parent;
-  insert into people (role, name, class_id, parent_id) values
-    ('child', 'Riya', c7, parent),
-    ('child', 'Arjun', c4, parent),
-    ('child', 'Meera', c3, parent);
+  -- Neha (parent) is already set up: PIN 1234, consent given. Her children already have a secret picture + PIN:
+  -- Riya star/1111, Arjun kite/2222, Meera fish/3333. (Phase 5 adds a way to replay the first-time setup.)
+  insert into people (role, name, phone, pin_hash, consent_at)
+    values ('parent', 'Neha Sharma', '+919876543210', extensions.crypt('1234', extensions.gen_salt('bf', 10)), now())
+    returning id into parent;
+  insert into people (role, name, class_id, parent_id, secret_picture, pin_hash) values
+    ('child', 'Riya', c7, parent, 'star', extensions.crypt('1111', extensions.gen_salt('bf', 10))),
+    ('child', 'Arjun', c4, parent, 'kite', extensions.crypt('2222', extensions.gen_salt('bf', 10))),
+    ('child', 'Meera', c3, parent, 'fish', extensions.crypt('3333', extensions.gen_salt('bf', 10)));
 
   foreach kid in array classmates loop
     insert into people (role, name, class_id) values ('child', kid, c7);

@@ -5,7 +5,7 @@ import { TeacherBar } from "@/components/TeacherBar";
 import { ButtonLink, Card, Screen } from "@/components/ui";
 import { getToday } from "@/lib/db";
 import { addDays, shortDate } from "@/lib/days";
-import { requireRole } from "@/lib/demo";
+import { requireRole } from "@/lib/session";
 import { classInsight, lastLessonDay, notPractised } from "@/lib/insights";
 import { teacherClasses } from "@/lib/teacher";
 

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Flame } from "@/components/Flame";
 import { ButtonLink, Screen } from "@/components/ui";
 import { db, getToday } from "@/lib/db";
-import { requireRole } from "@/lib/demo";
+import { requireRole } from "@/lib/session";
 import { classLitToday, streakFor, todaysQuiz, weekFor } from "@/lib/student";
 
 // S5 · Done! Streak kept

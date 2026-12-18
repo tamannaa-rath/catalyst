@@ -1,31 +1,44 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { Flame } from "@/components/Flame";
-import { Card, Screen } from "@/components/ui";
-import { Button } from "@/components/ui";
-import { db, getToday } from "@/lib/db";
+import { Button, ButtonLink, Card, Screen } from "@/components/ui";
+import { getToday } from "@/lib/db";
 import { shortDate } from "@/lib/days";
-import { chooseWho, nextDay } from "./actions";
+import { nextDay } from "./actions";
 
-// TEMPORARY: lets you jump in as any demo person until real logins exist (Phase 4).
-export default function DemoPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+// Demo tools: the demo clock (everything in Catalyst uses this date as "today") and the demo accounts.
+export default function DemoPage() {
   return (
     <Screen>
       <header className="flex items-center gap-3">
         <Flame size={44} />
         <div>
-          <h1 className="text-3xl leading-none font-extrabold text-brand">Who are you?</h1>
-          <p className="text-sm font-semibold text-muted">Demo only. Real logins come later.</p>
+          <h1 className="text-3xl leading-none font-extrabold text-brand">Demo tools</h1>
+          <p className="text-sm font-semibold text-muted">For trying Catalyst. Not part of the real app.</p>
         </div>
       </header>
-      <Suspense fallback={<p className="font-semibold text-muted">Loading people…</p>}>
+
+      <Suspense fallback={<p className="font-semibold text-muted">Loading…</p>}>
         <Clock />
-        <People searchParams={searchParams} />
       </Suspense>
+
+      <Card>
+        <h2 className="text-xl font-extrabold">Demo accounts</h2>
+        <ul className="flex flex-col gap-2 text-sm font-semibold">
+          <li><b>Ms. Rao</b> (teacher): +91 99887 76655 · password <b>chalk2026</b></li>
+          <li><b>Mr. Khan</b> (new teacher): +91 91234 56789 · code <b>123456</b>, then he creates a password</li>
+          <li><b>Neha Sharma</b> (parent): +91 98765 43210 · code <b>123456</b> · parent PIN <b>1234</b></li>
+          <li><b>On Neha&apos;s phone:</b> Riya star 1111 · Arjun kite 2222 · Meera fish 3333</li>
+        </ul>
+        <p className="text-[13px] font-bold text-muted">Tip: use a normal window for the teacher and a private window for the family phone.</p>
+        <ButtonLink href="/login">Go to login</ButtonLink>
+      </Card>
+
+      <Link href="/" className="text-center font-extrabold text-brand no-underline">Catalyst home</Link>
     </Screen>
   );
 }
 
-// The demo clock: everything in Catalyst uses this date as "today".
 async function Clock() {
   const today = await getToday();
   return (
@@ -38,56 +51,5 @@ async function Clock() {
         <Button type="submit" tone="marigold" className="min-h-12 px-4 text-lg whitespace-nowrap">Next day →</Button>
       </form>
     </div>
-  );
-}
-
-type Row = { id: string; role: string; name: string; parent_id: string | null; classes: { name: string } | null };
-
-async function People({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const next = (await searchParams).next ?? "";
-  const { data, error } = await db
-    .from("people")
-    .select("id, role, name, parent_id, classes:class_id (name)")
-    .order("name")
-    .returns<Row[]>();
-  if (error) return <p className="font-bold text-oops-ink">Could not load people: {error.message}</p>;
-
-  const teachers = data.filter((p) => p.role === "teacher");
-  const parents = data.filter((p) => p.role === "parent");
-  // Only children with a parent in the demo; the 31 classmates are there to fill 7B.
-  const children = data.filter((p) => p.role === "child" && p.parent_id);
-
-  return (
-    <>
-      <Group title="Teachers" people={teachers} next={next} />
-      <Group title="Parents" people={parents} next={next} />
-      <Group title="Children" people={children} next={next} />
-    </>
-  );
-}
-
-function Group({ title, people, next }: { title: string; people: Row[]; next: string }) {
-  return (
-    <Card>
-      <h2 className="text-xl font-extrabold">{title}</h2>
-      {people.map((p) => (
-        <form key={p.id} action={chooseWho}>
-          <input type="hidden" name="personId" value={p.id} />
-          <input type="hidden" name="next" value={next} />
-          <button
-            type="submit"
-            className="flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 border-line bg-white px-4 text-left active:bg-bg"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft font-heading text-lg font-extrabold">
-              {p.name.replace(/^(Ms|Mr|Mrs)\.\s*/, "").charAt(0)}
-            </span>
-            <span className="flex flex-col">
-              <span className="text-lg font-extrabold">{p.name}</span>
-              {p.classes && <span className="text-[13px] font-semibold text-muted">Class {p.classes.name}</span>}
-            </span>
-          </button>
-        </form>
-      ))}
-    </Card>
   );
 }

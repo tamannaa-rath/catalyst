@@ -13,8 +13,8 @@ export function TeacherBar({ name, back }: { name: string; back?: { href: string
         <span className="font-heading text-2xl font-extrabold text-brand">Catalyst</span>
       )}
       <Link
-        href="/demo"
-        title={`${name} · switch person`}
+        href="/account"
+        title={`${name} · account`}
         className="flex size-11 items-center justify-center rounded-full bg-brand font-heading text-base font-extrabold text-white no-underline"
       >
         {initials(name)}

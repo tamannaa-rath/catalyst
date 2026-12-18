@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Flame } from "@/components/Flame";
 import { Button, ButtonLink, Card, Screen } from "@/components/ui";
 import { db, getToday } from "@/lib/db";
-import { requireRole } from "@/lib/demo";
+import { requireRole } from "@/lib/session";
 import { split } from "@/lib/quiz";
 import { pickRevision } from "@/lib/revision";
 import { classLitToday, streakFor, todayLesson, todaysQuiz, weekFor } from "@/lib/student";
@@ -63,7 +63,7 @@ async function Home() {
             <Flame size={22} lit={streak > 0} />
             <span className="font-heading text-xl font-extrabold">{streak}</span>
           </span>
-          <Link href="/demo" title="Switch person" className="flex size-11 items-center justify-center rounded-full bg-brand font-heading text-lg font-extrabold text-white no-underline">
+          <Link href="/switch" title="Switch person" className="flex size-11 items-center justify-center rounded-full bg-brand font-heading text-lg font-extrabold text-white no-underline">
             {me.name.charAt(0)}
           </Link>
         </div>

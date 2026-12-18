@@ -4,7 +4,7 @@ import { Screen } from "@/components/ui";
 import { TeacherBar } from "@/components/TeacherBar";
 import { getToday } from "@/lib/db";
 import { addDays, shortDate } from "@/lib/days";
-import { requireRole } from "@/lib/demo";
+import { requireRole } from "@/lib/session";
 import { dayStats, lastLessonDay } from "@/lib/insights";
 import { teacherClasses, type ClassRow } from "@/lib/teacher";
 import { LessonForm } from "./LessonForm";

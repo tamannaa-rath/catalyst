@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import type { Person } from "@/lib/demo";
+import type { Person } from "@/lib/session";
 import { mondayOf } from "@/lib/days";
 import { split } from "@/lib/quiz";
 import { pickRevision } from "@/lib/revision";
@@ -23,23 +23,6 @@ export type QuizQuestion = {
 };
 
 export type Quiz = { id: string; quiz_date: string; finished_at: string | null; questions: QuizQuestion[] };
-
-/* ---------- Family: the children who can use this phone ---------- */
-
-// Until real logins (Phase 4), "this phone's family" comes from the demo picker:
-// a parent sees their children; a child sees themselves and their brothers and sisters.
-export async function familyOf(me: Person): Promise<{ id: string; name: string; grade: number; className: string }[]> {
-  const parentId = me.role === "parent" ? me.id : me.role === "child" ? me.parent_id : null;
-  let query = db.from("people").select("id, name, classes:class_id (name, grade)").eq("role", "child");
-  if (parentId) query = query.eq("parent_id", parentId);
-  else if (me.role === "child") query = query.eq("id", me.id);
-  else return [];
-
-  const { data, error } = await query.order("name").returns<{ id: string; name: string; classes: { name: string; grade: number } | null }[]>();
-  if (error) throw new Error(`Could not load family: ${error.message}`);
-  return data.map((c) => ({ id: c.id, name: c.name, grade: c.classes?.grade ?? 0, className: c.classes?.name ?? "" }))
-    .sort((a, b) => b.grade - a.grade);
-}
 
 /* ---------- Today's lesson and quiz ---------- */
 

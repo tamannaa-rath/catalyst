@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TeacherBar } from "@/components/TeacherBar";
 import { ButtonLink, Screen } from "@/components/ui";
-import { requireRole } from "@/lib/demo";
+import { requireRole } from "@/lib/session";
 import { levelLabel, split } from "@/lib/quiz";
 import { lessonQuestions, teacherLesson } from "@/lib/teacher";
 import { ReviewQuestion } from "./ReviewQuestion";
