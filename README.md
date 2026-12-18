@@ -483,6 +483,6 @@ catalyst/
 
 ## Built By
 
-[Tamanna Rath](https://github.com/tamannaa-rath).
+[Tamanna Rath](https://github.com/tamannaa-rath) 🌷
 
 </div>
