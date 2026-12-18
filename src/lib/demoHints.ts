@@ -18,7 +18,6 @@ const CHILDREN: Record<string, Record<string, { picture: string; pin: string }>>
   "+919876543210": {
     Riya: { picture: "⭐ Star", pin: "1111" },
     Arjun: { picture: "🪁 Kite", pin: "2222" },
-    Meera: { picture: "🐟 Fish", pin: "3333" },
   },
 };
 

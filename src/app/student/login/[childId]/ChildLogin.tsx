@@ -2,31 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { PinPad } from "@/components/PinPad";
-import { Picture, pictureLabel } from "@/components/Picture";
 import { DemoHint } from "@/components/DemoHint";
-import { Button } from "@/components/ui";
-import { PICTURES, type Picture as PictureName } from "@/lib/pictures";
+import { PinPad } from "@/components/PinPad";
+import { ErrorBox, NewSecret, Pictures } from "@/components/SecretPicker";
+import type { Picture as PictureName } from "@/lib/pictures";
 import { checkParentPin, childLogin, resetChildLogin, type FamilyResult } from "@/app/family/actions";
 
-type Step = "login" | "gate" | "newPicture" | "newPin" | "confirmPin";
-
-function Pictures({ onPick, selected }: { onPick: (p: PictureName) => void; selected: PictureName | null }) {
-  return (
-    <div className="grid grid-cols-3 gap-3" role="radiogroup" aria-label="Secret picture">
-      {PICTURES.map((p) => (
-        <button key={p} type="button" role="radio" aria-checked={selected === p} aria-label={pictureLabel(p)} onClick={() => onPick(p)}
-          className={`flex aspect-square items-center justify-center rounded-2xl bg-white shadow-[0_4px_0_var(--color-line)] ${selected === p ? "ring-4 ring-brand" : ""}`}>
-          <Picture name={p} size={48} />
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function ErrorBox({ message }: { message: string | null }) {
-  return message ? <p role="alert" className="rounded-2xl bg-oops-bg p-3 text-center font-bold text-oops-ink">{message}</p> : null;
-}
+type Step = "login" | "gate" | "new";
 
 // S2 · Tap secret picture + PIN. S2b · Forgot? → grown-up enters parent PIN → child picks a new picture + PIN.
 export function ChildLogin({ childId, name, hint, parentHint }: { childId: string; name: string; hint: string | null; parentHint: string | null }) {
@@ -34,16 +16,14 @@ export function ChildLogin({ childId, name, hint, parentHint }: { childId: strin
   const [step, setStep] = useState<Step>("login");
   const [picture, setPicture] = useState<PictureName | null>(null);
   const [parentPin, setParentPin] = useState("");
-  const [firstPin, setFirstPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const [busy, start] = useTransition();
 
-  const done = (r: FamilyResult, onFail?: () => void) => {
+  const done = (r: FamilyResult) => {
     if (r.ok) return router.push("/student");
     setError(r.error);
     setLocked(!!r.locked);
-    onFail?.();
   };
 
   if (step === "login") {
@@ -78,7 +58,7 @@ export function ChildLogin({ childId, name, hint, parentHint }: { childId: strin
         <PinPad label="Parent PIN" disabled={busy || locked} wrong={!!error}
           onComplete={(pin) => start(async () => {
             const r = await checkParentPin(pin);
-            if (r.ok) { setParentPin(pin); setError(null); setStep("newPicture"); }
+            if (r.ok) { setParentPin(pin); setError(null); setStep("new"); }
             else { setError(r.error); setLocked(!!r.locked); }
           })} />
         <ErrorBox message={error} />
@@ -87,30 +67,12 @@ export function ChildLogin({ childId, name, hint, parentHint }: { childId: strin
     );
   }
 
-  if (step === "newPicture") {
-    return (
-      <>
-        <h1 className="text-[30px] leading-tight font-extrabold">{name}, pick a secret picture</h1>
-        <p className="font-semibold text-muted">Choose one you&apos;ll remember. Don&apos;t tell anyone!</p>
-        <Pictures selected={picture} onPick={setPicture} />
-        <Button disabled={!picture} onClick={() => setStep("newPin")}>Next</Button>
-      </>
-    );
-  }
-
   return (
-    <>
-      <div className="flex items-center gap-3">
-        {picture && <Picture name={picture} size={44} />}
-        <h1 className="text-[28px] leading-tight font-extrabold">{step === "newPin" ? "Choose 4 numbers" : "Type the same 4 numbers again"}</h1>
-      </div>
-      <PinPad label={step === "newPin" ? "Your new numbers" : "Once more"} disabled={busy} wrong={!!error}
-        onComplete={(pin) => {
-          if (step === "newPin") { setFirstPin(pin); setError(null); return setStep("confirmPin"); }
-          if (pin !== firstPin) { setError("Those didn't match. Choose your 4 numbers again."); return setStep("newPin"); }
-          start(async () => done(await resetChildLogin(childId, parentPin, picture!, pin), () => setStep("gate")));
-        }} />
-      <ErrorBox message={error} />
-    </>
+    <NewSecret name={name} busy={busy} error={error}
+      onDone={(pic, pin) => start(async () => {
+        const r = await resetChildLogin(childId, parentPin, pic, pin);
+        if (r.ok) router.push("/student");
+        else { setError(r.error); setStep("gate"); }
+      })} />
   );
 }

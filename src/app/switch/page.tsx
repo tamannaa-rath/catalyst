@@ -26,7 +26,8 @@ async function Switch() {
     <>
       <h1 className="text-[32px] leading-tight font-extrabold">Who&apos;s using the phone?</h1>
       <FamilyList kids={family.children} current={family.session.acting.id} />
-      <ParentGate hint={parentPinHint(family.session.owner.phone)} />
+      {/* key: start closed for each child. Next.js keeps a page's old state when you come back to it. */}
+      <ParentGate key={family.session.acting.id} hint={parentPinHint(family.session.owner.phone)} />
     </>
   );
 }

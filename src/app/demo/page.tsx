@@ -4,7 +4,7 @@ import { Flame } from "@/components/Flame";
 import { Button, ButtonLink, Card, Screen } from "@/components/ui";
 import { getToday } from "@/lib/db";
 import { shortDate } from "@/lib/days";
-import { nextDay } from "./actions";
+import { nextDay, replayParentSetup } from "./actions";
 
 // Demo tools: the demo clock (everything in Catalyst uses this date as "today") and the demo accounts.
 export default function DemoPage() {
@@ -28,10 +28,21 @@ export default function DemoPage() {
           <li><b>Ms. Rao</b> (teacher): +91 99887 76655 · password <b>chalk2026</b></li>
           <li><b>Mr. Khan</b> (new teacher): +91 91234 56789 · code <b>123456</b>, then he creates a password</li>
           <li><b>Neha Sharma</b> (parent): +91 98765 43210 · code <b>123456</b> · parent PIN <b>1234</b></li>
-          <li><b>On Neha&apos;s phone:</b> Riya star 1111 · Arjun kite 2222 · Meera fish 3333</li>
+          <li><b>On Neha&apos;s phone:</b> Riya star 1111 · Arjun kite 2222 · Meera is new: Neha adds her in the Children tab</li>
         </ul>
         <p className="text-[13px] font-bold text-muted">Tip: use a normal window for the teacher and a private window for the family phone.</p>
         <ButtonLink href="/login">Go to login</ButtonLink>
+      </Card>
+
+      <Card>
+        <h2 className="text-xl font-extrabold">Replay the parent&apos;s first-time setup</h2>
+        <p className="text-sm font-semibold text-muted">
+          Puts Neha&apos;s family back to &quot;never logged in&quot;: she confirms her children, sets her parent PIN and passes
+          the phone to each child. Quiz history and streaks stay. Logs Neha out.
+        </p>
+        <form action={replayParentSetup}>
+          <Button type="submit" tone="plain">Replay first-time setup</Button>
+        </form>
       </Card>
 
       <Link href="/" className="text-center font-extrabold text-brand no-underline">Catalyst home</Link>

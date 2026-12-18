@@ -4,7 +4,7 @@ import { Flame } from "@/components/Flame";
 import { ButtonLink, Card, Screen } from "@/components/ui";
 import { db } from "@/lib/db";
 import { FamilyList } from "@/components/FamilyList";
-import { familySession } from "@/lib/family";
+import { familySession, setupStep } from "@/lib/family";
 import { getMe } from "@/lib/session";
 
 // S1 · Opened from WhatsApp: who's taking today's quiz?
@@ -38,6 +38,8 @@ async function Who({ params }: { params: Promise<{ code: string }> }) {
   }
   const family = await familySession();
   if (!family) redirect(`/login?next=/q/${code}`);
+  const step = !family.session.acting && setupStep(family);
+  if (step) redirect(step);
 
   return (
     <>

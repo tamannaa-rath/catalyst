@@ -25,7 +25,7 @@ async function Code({ searchParams }: { searchParams: NextParams }) {
         <h1 className="text-[32px] leading-tight font-extrabold">{s.resetting ? "Reset your password" : "Check your messages"}</h1>
         <p className="font-semibold text-muted">We sent a 6-digit code to {maskPhone(s.owner.phone)}.</p>
       </div>
-      <DemoHint text={process.env.DEMO_HINTS === "off" ? null : `Texts aren't sent. The code is always ${DEMO_CODE}.`} />
+      <DemoHint text={process.env.DEMO_HINTS === "off" ? null : `Texts aren't sent, code is ${DEMO_CODE}.`} />
       <CodeForm next={next} />
       <form action={startOver}>
         <button type="submit" className="min-h-11 w-full font-extrabold text-brand">Use a different number</button>
