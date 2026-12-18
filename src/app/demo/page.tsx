@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Flame } from "@/components/Flame";
-import { Button, ButtonLink, Card, Screen } from "@/components/ui";
+import { Button, Card, Screen } from "@/components/ui";
 import { getToday } from "@/lib/db";
 import { shortDate } from "@/lib/days";
+import { redirect } from "next/navigation";
 import { getMe } from "@/lib/session";
 import { nextDay, replayParentSetup, resetDemo } from "./actions";
 
-// Demo tools: the demo clock (everything in Catalyst uses this date as "today") and the demo accounts.
+// Demo tools, for logged-in demo users: the demo clock (everything in Catalyst uses this date as "today") and resets.
 export default function DemoPage() {
   return (
     <Screen>
@@ -23,36 +24,15 @@ export default function DemoPage() {
         <Tools />
       </Suspense>
 
-      <Card>
-        <h2 className="text-xl font-extrabold">Demo accounts</h2>
-        <ul className="flex flex-col gap-2 text-sm font-semibold">
-          <li><b>Ms. Rao</b> (teacher): +91 99887 76655 · password <b>chalk2026</b></li>
-          <li><b>Mr. Khan</b> (new teacher): +91 91234 56789 · code <b>123456</b>, then he creates a password</li>
-          <li><b>Neha Sharma</b> (parent): +91 98765 43210 · code <b>123456</b> · parent PIN <b>1234</b></li>
-          <li><b>On Neha&apos;s phone:</b> Riya star 1111 · Arjun kite 2222 · Meera is new: Neha adds her in the Children tab</li>
-        </ul>
-        <p className="text-sm font-semibold">
-          Class 7B already has three school days of lessons and quizzes, so Ms. Rao&apos;s summary and Riya&apos;s revision
-          have something to show from the start.
-        </p>
-        <p className="text-[13px] font-bold text-muted">Tip: use a normal window for the teacher and a private window for the family phone.</p>
-        <ButtonLink href="/login">Go to login</ButtonLink>
-      </Card>
 
-      <Link href="/" className="text-center font-extrabold text-brand no-underline">Catalyst home</Link>
+      <Link href="/account" className="text-center font-extrabold text-brand no-underline">‹ Back</Link>
     </Screen>
   );
 }
 
 // The clock and resets change the demo for everyone, so they need a login.
 async function Tools() {
-  if (!(await getMe())) {
-    return (
-      <p className="rounded-[22px] bg-marigold-wash p-4 font-semibold shadow-[0_4px_0_var(--color-marigold-soft)]">
-        Log in with a demo account below to use the demo clock and resets.
-      </p>
-    );
-  }
+  if (!(await getMe())) redirect("/login"); // the login page shows the demo accounts
   return (
     <>
       <Clock />

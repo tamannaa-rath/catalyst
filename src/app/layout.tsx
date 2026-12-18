@@ -15,8 +15,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false }, // a demo with made-up data: keep it out of search results
 };
 
-// Making and checking questions with the AI can take a while. Allow up to 60 s (Vercel's free plan allows this).
-export const maxDuration = 60;
+// Making and checking questions with the AI can take a while. 300 s is the most Vercel's free plan allows.
+export const maxDuration = 300;
 
 export const viewport: Viewport = { themeColor: "#4B3FD6" };
 

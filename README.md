@@ -57,7 +57,7 @@ So the gaps show up weeks later, in the exam.
 
 ## Try it
 
-Open **[catalyst-inky-eight.vercel.app](https://catalyst-inky-eight.vercel.app/)** and tap **Try it: demo accounts**.
+Open **[catalyst-inky-eight.vercel.app](https://catalyst-inky-eight.vercel.app/)** and tap **Try it with the demo accounts**.
 No texts are actually sent, so every login code is **`123456`**.
 
 | Account | Phone | Then |
@@ -76,9 +76,9 @@ The demo screens show these values in a yellow hint where you need them. Class *
 
 1. **Teacher:** log in as Ms. Rao → **Make today's quiz** for 7B (try the photo or Speak button) → review the questions → copy the WhatsApp link.
 2. **Family phone:** open the link → log in as Neha → hand the phone to Riya → play. One question is Riya's revision of *cellulose vs starch* from earlier in the week.
-3. **Next morning:** **Demo tools → Next day** → open Ms. Rao's summary for 7B. Then, as Neha, open **Reports** for the weekly report in English and Hindi.
+3. **Next morning:** tap your initials → **Demo tools → Next day** → open Ms. Rao's summary for 7B. Then, as Neha, open **Reports** for the weekly report in English and Hindi.
 
-**Demo tools** (`/demo`, after logging in) has the demo clock, **Replay the parent's first-time setup** and **Reset the demo**.
+**Demo tools** (tap your initials once logged in) has the demo clock (**Next day**), **Replay the parent's first-time setup** and **Reset the demo**.
 
 </details>
 

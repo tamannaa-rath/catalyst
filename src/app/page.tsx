@@ -48,8 +48,8 @@ export default function Home() {
       </ol>
 
       <div className="flex flex-col gap-2">
-        <ButtonLink href="/login">Log in</ButtonLink>
-        <ButtonLink href="/demo" tone="plain">Try it: demo accounts</ButtonLink>
+        <ButtonLink href="/login">Try it with the demo accounts</ButtonLink>
+        <p className="text-center text-sm font-semibold text-muted">The login screens show each demo phone number, password and PIN.</p>
       </div>
       <p className="text-center text-xs font-semibold text-muted">
         Everyone here is made up. No real children&apos;s data is used.

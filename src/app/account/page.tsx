@@ -6,7 +6,7 @@ import { getMe } from "@/lib/session";
 import { initials } from "@/lib/teacher";
 import { logOut } from "@/app/login/actions";
 
-// Tapping your initials (teachers): who you're logged in as, log out, and the demo clock.
+// Tapping your initials: who you're logged in as, log out, and the demo tools.
 export default function AccountPage() {
   return (
     <Screen>
@@ -31,7 +31,7 @@ async function Account() {
         <h1 className="text-2xl font-extrabold">{me.name}</h1>
         <p className="font-semibold text-muted">{me.role === "teacher" ? "Teacher" : "Parent"} · +91 ••••• {me.phone?.slice(-5)}</p>
       </Card>
-      <Link href="/demo" className="rounded-2xl bg-marigold-wash p-4 font-extrabold text-ink no-underline">Demo clock: jump to the next school day ›</Link>
+      <Link href="/demo" className="rounded-2xl bg-marigold-wash p-4 font-extrabold text-ink no-underline">Demo tools: next day, reset ›</Link>
       <form action={logOut} className="mt-auto">
         <Button type="submit" tone="plain">Log out</Button>
       </form>
