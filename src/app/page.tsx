@@ -1,5 +1,8 @@
 import { Flame } from "@/components/Flame";
-import { ButtonLink } from "@/components/ui";
+import { Suspense } from "react";
+import { logOut } from "@/app/login/actions";
+import { Button, ButtonLink } from "@/components/ui";
+import { getSession } from "@/lib/session";
 
 const STEPS = [
   {
@@ -47,13 +50,41 @@ export default function Home() {
         ))}
       </ol>
 
-      <div className="flex flex-col gap-2">
-        <ButtonLink href="/login">Try it with the demo accounts</ButtonLink>
-        <p className="text-center text-sm font-semibold text-muted">The login screens show each demo phone number, password and PIN.</p>
-      </div>
+      <Suspense fallback={<TryIt />}>
+        <Start />
+      </Suspense>
       <p className="text-center text-xs font-semibold text-muted">
         Everyone here is made up. No real children&apos;s data is used.
       </p>
     </main>
+  );
+}
+
+function TryIt() {
+  return (
+    <div className="flex flex-col gap-2">
+      <ButtonLink href="/login">Try it with the demo accounts</ButtonLink>
+      <p className="text-center text-sm font-semibold text-muted">The login screens show each demo phone number, password and PIN.</p>
+    </div>
+  );
+}
+
+// Logged in already (sessions last 30 days)? Say who, so "Try it" doesn't seem to skip the login.
+async function Start() {
+  const s = await getSession();
+  if (s?.stage !== "ready") return <TryIt />;
+  const who = s.acting ?? s.owner;
+  const home = s.acting ? "/student" : s.owner.role === "teacher" ? "/teacher" : "/parent";
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-center font-semibold">
+        You&apos;re logged in as <b>{who.name}</b>
+        {s.acting && <> on {s.owner.name}&apos;s phone</>}.
+      </p>
+      <ButtonLink href={home}>Continue as {who.name}</ButtonLink>
+      <form action={logOut}>
+        <Button type="submit" tone="plain">Log out and try another account</Button>
+      </form>
+    </div>
   );
 }

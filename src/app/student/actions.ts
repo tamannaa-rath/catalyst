@@ -18,7 +18,9 @@ export async function startQuiz() {
 /* ---------- S4: check one answer ---------- */
 
 export type AnswerResult =
-  | { ok: true; correct: boolean; answerIndex: number; why: string }
+  // chosen: the answer that counts. Usually the one just tapped; for a question answered before
+  // (a second tab, or an old copy of the page), the first answer, with already: true.
+  | { ok: true; correct: boolean; chosen: number; answerIndex: number; why: string; already?: boolean }
   | { ok: false; error: string };
 
 export async function answerQuestion(quizId: string, questionId: string, chosen: number): Promise<AnswerResult> {
@@ -47,11 +49,18 @@ export async function answerQuestion(quizId: string, questionId: string, chosen:
   if (error?.code === "23505") {
     const { data: first } = await db
       .from("attempts")
-      .select("is_correct")
+      .select("is_correct, chosen_index")
       .eq("quiz_id", quizId)
       .eq("question_id", questionId)
       .single();
-    return { ok: true, correct: first?.is_correct ?? false, answerIndex: q.answer_index, why: q.why };
+    return {
+      ok: true,
+      correct: first?.is_correct ?? false,
+      chosen: first?.chosen_index ?? chosen,
+      answerIndex: q.answer_index,
+      why: q.why,
+      already: true,
+    };
   }
   if (error) return { ok: false, error: "Couldn't save your answer. Check your internet and tap Check again." };
 
@@ -69,7 +78,7 @@ export async function answerQuestion(quizId: string, questionId: string, chosen:
   // Write the reworded question after the child already has their result, so they never wait for the AI.
   if (followUp) after(() => ensureVariant(followUp.variantOf, followUp.simpler));
 
-  return { ok: true, correct, answerIndex: q.answer_index, why: q.why };
+  return { ok: true, correct, chosen, answerIndex: q.answer_index, why: q.why };
 }
 
 /* ---------- S4c: finish and keep the streak ---------- */

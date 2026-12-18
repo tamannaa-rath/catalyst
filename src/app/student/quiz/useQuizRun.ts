@@ -4,7 +4,10 @@ import { useState, useTransition } from "react";
 import type { Quiz } from "@/lib/student";
 import { answerQuestion, finishQuiz } from "../actions";
 
-export type Result = { correct: boolean; answerIndex: number; why: string };
+// chosen: the answer that counts (the screen colours this one, not just whatever was tapped last).
+export type Result = { correct: boolean; chosen: number; answerIndex: number; why: string; already?: boolean };
+
+const OFFLINE = "Couldn't reach Catalyst. Check your internet and tap again.";
 
 // Everything about taking a quiz EXCEPT how it looks: which question, what's picked, checking it on
 // the server, moving on, finishing. The plain quiz screen uses it now; the game screen can reuse it.
@@ -16,7 +19,7 @@ export function useQuizRun(quiz: Quiz) {
     Object.fromEntries(
       quiz.questions
         .filter((q) => q.answered)
-        .map((q) => [q.id, { correct: q.answered!.correct, answerIndex: q.answered!.answer_index, why: q.answered!.why }]),
+        .map((q) => [q.id, { correct: q.answered!.correct, chosen: q.answered!.chosen, answerIndex: q.answered!.answer_index, why: q.answered!.why }]),
     ),
   );
 
@@ -47,9 +50,14 @@ export function useQuizRun(quiz: Quiz) {
     if (picked === null || result || checking) return;
     const chosen = picked;
     startCheck(async () => {
-      const r = await answerQuestion(quiz.id, question.id, chosen);
+      // A dropped connection shouldn't crash the quiz: say so, and let them tap Check again.
+      const r = await answerQuestion(quiz.id, question.id, chosen).catch(() => ({ ok: false as const, error: OFFLINE }));
       if (!r.ok) return setError(r.error);
-      setResults((prev) => ({ ...prev, [question.id]: { correct: r.correct, answerIndex: r.answerIndex, why: r.why } }));
+      setPicked(r.chosen);
+      setResults((prev) => ({
+        ...prev,
+        [question.id]: { correct: r.correct, chosen: r.chosen, answerIndex: r.answerIndex, why: r.why, already: r.already },
+      }));
     });
   }
 
@@ -62,7 +70,14 @@ export function useQuizRun(quiz: Quiz) {
 
   function finish() {
     if (!result || !isLast) return;
-    startFinish(() => finishQuiz(quiz.id)); // goes to the "Streak kept" screen
+    setError(null);
+    startFinish(async () => {
+      try {
+        await finishQuiz(quiz.id); // goes to the "Streak kept" screen
+      } catch {
+        setError(OFFLINE); // their answers are already saved; finishing again is safe
+      }
+    });
   }
 
   return { question, index, total, picked, result, isLast, score, done, error, checking, finishing, pick, check, next, finish };

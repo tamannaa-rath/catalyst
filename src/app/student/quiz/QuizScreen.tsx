@@ -44,7 +44,7 @@ export function QuizScreen({ quiz }: { quiz: Quiz }) {
         {q.options.map((label, i) => {
           const state = !result
             ? picked === i ? "selected" : "idle"
-            : i === result.answerIndex ? "right" : i === picked ? "wrong" : "dim";
+            : i === result.answerIndex ? "right" : i === result.chosen ? "wrong" : "dim";
           const styles = {
             idle: "border-line bg-white shadow-[0_4px_0_var(--color-line)]",
             selected: "border-brand bg-brand-soft shadow-[0_4px_0_var(--color-brand-light)]",
@@ -90,6 +90,9 @@ export function QuizScreen({ quiz }: { quiz: Quiz }) {
               </>
             )}
             <p className="font-semibold">{result.why}</p>
+            {result.already && (
+              <p className="text-sm font-bold text-muted">You answered this one before, so your first answer counts.</p>
+            )}
             {!result.correct && <p className="text-sm font-bold text-muted">We&apos;ll bring this one back in a few days.</p>}
 
             {run.isLast ? (
