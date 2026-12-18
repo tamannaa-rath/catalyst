@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { createUpload, MAX_MB, readDocument, removeDocument, type DocRow } from "@/lib/documents";
+import { LIMIT_MESSAGE, allowAI } from "@/lib/limits";
 import { requireRole } from "@/lib/session";
 import { teacherClasses } from "@/lib/teacher";
 
@@ -22,6 +23,7 @@ export async function startUpload(classId: string, title: string, size: number, 
   const input = Start.safeParse({ classId, title, size, type });
   if (!input.success) return { ok: false, error: input.error.issues[0].message };
   if (!(await teacherClasses(me.id)).some((c) => c.id === classId)) return { ok: false, error: "That class isn't yours." };
+  if (!(await allowAI(me.id, "upload"))) return { ok: false, error: LIMIT_MESSAGE };
   try {
     return { ok: true, ...(await createUpload(classId, me.id, input.data.title)) };
   } catch (e) {

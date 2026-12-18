@@ -1,10 +1,12 @@
 import { Flame } from "@/components/Flame";
 import { Picture } from "@/components/Picture";
 import { Button, ButtonLink, Card, Chip, Field, PinDots, Screen } from "@/components/ui";
+import { notFound } from "next/navigation";
 import { PICTURES } from "@/lib/pictures";
 
 // A preview of every building block, for checking the look. Not linked from the app.
 export default function StylePage() {
+  if (process.env.NODE_ENV === "production") notFound(); // only while building
   return (
     <Screen>
       <header className="flex items-center gap-3">

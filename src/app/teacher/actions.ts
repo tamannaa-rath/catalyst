@@ -8,6 +8,7 @@ import { db, getToday } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 import { COUNTS, LEVELS, makeShareCode, split, verifyQuestions, writeQuestions, type Level } from "@/lib/quiz";
 import { sourcesFor } from "@/lib/documents";
+import { LIMIT_MESSAGE, allowAI } from "@/lib/limits";
 import { lessonQuestions, teacherClasses, teacherLesson } from "@/lib/teacher";
 
 export type FormState = { error?: string };
@@ -43,6 +44,8 @@ export async function createLesson(_prev: FormState, formData: FormData): Promis
     ? await db.from("documents").select("id").in("id", picked).eq("class_id", cls.id).eq("status", "ready")
     : { data: [] as { id: string }[] };
   const { sources, ids: docIds } = await sourcesFor(picked.filter((id) => okDocs?.some((d) => d.id === id)));
+
+  if (!(await allowAI(me.id, "lesson"))) return { error: LIMIT_MESSAGE };
 
   let questions;
   try {
@@ -154,6 +157,7 @@ export async function replaceQuestion(lessonId: string, questionId: string): Pro
 
   const all = await lessonQuestions(lessonId);
   if (!all.some((q) => q.id === questionId)) return { error: "That question isn't in this quiz." };
+  if (!(await allowAI(me.id, "replace"))) return { error: LIMIT_MESSAGE };
 
   let fresh;
   let docIdsForFresh: string[] = [];
@@ -201,6 +205,7 @@ export async function readBoard(classId: string, dataUrl: string): Promise<Board
   // The browser shrinks the photo first; anything still huge isn't a board photo from this page.
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!m || m[2].length > 1_500_000) return { ok: false, error: "That photo didn't come through. Try again." };
+  if (!(await allowAI(me.id, "board"))) return { ok: false, error: LIMIT_MESSAGE };
 
   try {
     const out = await askJSON(

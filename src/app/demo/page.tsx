@@ -4,7 +4,8 @@ import { Flame } from "@/components/Flame";
 import { Button, ButtonLink, Card, Screen } from "@/components/ui";
 import { getToday } from "@/lib/db";
 import { shortDate } from "@/lib/days";
-import { nextDay, replayParentSetup } from "./actions";
+import { getMe } from "@/lib/session";
+import { nextDay, replayParentSetup, resetDemo } from "./actions";
 
 // Demo tools: the demo clock (everything in Catalyst uses this date as "today") and the demo accounts.
 export default function DemoPage() {
@@ -19,7 +20,7 @@ export default function DemoPage() {
       </header>
 
       <Suspense fallback={<p className="font-semibold text-muted">Loading…</p>}>
-        <Clock />
+        <Tools />
       </Suspense>
 
       <Card>
@@ -30,10 +31,31 @@ export default function DemoPage() {
           <li><b>Neha Sharma</b> (parent): +91 98765 43210 · code <b>123456</b> · parent PIN <b>1234</b></li>
           <li><b>On Neha&apos;s phone:</b> Riya star 1111 · Arjun kite 2222 · Meera is new: Neha adds her in the Children tab</li>
         </ul>
+        <p className="text-sm font-semibold">
+          Class 7B already has three school days of lessons and quizzes, so Ms. Rao&apos;s summary and Riya&apos;s revision
+          have something to show from the start.
+        </p>
         <p className="text-[13px] font-bold text-muted">Tip: use a normal window for the teacher and a private window for the family phone.</p>
         <ButtonLink href="/login">Go to login</ButtonLink>
       </Card>
 
+      <Link href="/" className="text-center font-extrabold text-brand no-underline">Catalyst home</Link>
+    </Screen>
+  );
+}
+
+// The clock and resets change the demo for everyone, so they need a login.
+async function Tools() {
+  if (!(await getMe())) {
+    return (
+      <p className="rounded-[22px] bg-marigold-wash p-4 font-semibold shadow-[0_4px_0_var(--color-marigold-soft)]">
+        Log in with a demo account below to use the demo clock and resets.
+      </p>
+    );
+  }
+  return (
+    <>
+      <Clock />
       <Card>
         <h2 className="text-xl font-extrabold">Replay the parent&apos;s first-time setup</h2>
         <p className="text-sm font-semibold text-muted">
@@ -44,9 +66,17 @@ export default function DemoPage() {
           <Button type="submit" tone="plain">Replay first-time setup</Button>
         </form>
       </Card>
-
-      <Link href="/" className="text-center font-extrabold text-brand no-underline">Catalyst home</Link>
-    </Screen>
+      <Card>
+        <h2 className="text-xl font-extrabold">Reset the demo</h2>
+        <p className="text-sm font-semibold text-muted">
+          Back to the start: the demo accounts, three days of 7B history, and today&apos;s date. Removes every quiz,
+          chapter and change made since. Logs everyone out.
+        </p>
+        <form action={resetDemo}>
+          <Button type="submit" tone="plain">Reset the demo</Button>
+        </form>
+      </Card>
+    </>
   );
 }
 

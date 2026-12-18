@@ -7,6 +7,21 @@ const nextConfig: NextConfig = {
   // through here: they go straight from the phone to Supabase Storage.
   experimental: { serverActions: { bodySizeLimit: "2mb" } },
   partialPrefetching: true,
+  poweredByHeader: false,
+  // Basic safety headers on every page. The microphone is allowed for the teacher's Speak button only on this site.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=()" },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

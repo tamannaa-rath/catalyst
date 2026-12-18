@@ -8,9 +8,15 @@ const nunito = Nunito({ subsets: ["latin"], weight: ["400", "600", "700", "800"]
 const deva = Noto_Sans_Devanagari({ subsets: ["devanagari"], weight: ["400", "600", "700"], variable: "--font-deva" });
 
 export const metadata: Metadata = {
-  title: "Catalyst",
-  description: "5 minutes a day. Keep your streak lit.",
+  title: { default: "Catalyst", template: "%s · Catalyst" },
+  description:
+    "A 5-minute daily quiz for Indian schools. Teachers log a lesson in 30 seconds, children practise on the family phone, parents get a weekly report in English and Hindi.",
+  applicationName: "Catalyst",
+  robots: { index: false, follow: false }, // a demo with made-up data: keep it out of search results
 };
+
+// Making and checking questions with the AI can take a while. Allow up to 60 s (Vercel's free plan allows this).
+export const maxDuration = 60;
 
 export const viewport: Viewport = { themeColor: "#4B3FD6" };
 
