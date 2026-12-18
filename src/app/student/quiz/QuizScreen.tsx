@@ -14,7 +14,12 @@ export function QuizScreen({ quiz }: { quiz: Quiz }) {
   if (!q) return null;
 
   const progress = Math.round(((run.index + (result ? 1 : 0)) / run.total) * 100);
-  const today = q.kind === "today";
+  const TAGS = {
+    today: { label: `Today${q.topic ? ` · ${q.topic}` : ""}`, style: "bg-brand-soft text-brand" },
+    revision: { label: "Revision", style: "bg-marigold-wash text-[#6E4A00]" },
+    catchup: { label: "Catch-up", style: "bg-mint-wash text-go-dark" },
+  };
+  const tag = TAGS[q.kind];
 
   return (
     <div className="flex min-h-[calc(100dvh-3rem)] flex-col gap-5">
@@ -28,8 +33,8 @@ export function QuizScreen({ quiz }: { quiz: Quiz }) {
         </div>
       </div>
 
-      <span className={`self-start rounded-full px-3 py-1 text-[13px] font-extrabold ${today ? "bg-brand-soft text-brand" : "bg-marigold-wash text-[#6E4A00]"}`}>
-        {run.index + 1} of {run.total} · {today ? "Today" : "Revision"} · {q.concept}
+      <span className={`self-start rounded-full px-3 py-1 text-[13px] font-extrabold ${tag.style}`}>
+        {run.index + 1} of {run.total} · {tag.label}
       </span>
 
       <h1 className="text-[26px] leading-snug font-extrabold">{q.stem}</h1>

@@ -15,8 +15,10 @@ export type QuizQuestion = {
   id: string;
   stem: string;
   options: string[];
-  concept: string;
-  kind: "today" | "revision";
+  // today = from the lesson taught on the quiz's day; revision = something this child got wrong before;
+  // catchup = from an earlier lesson they never answered. (The concept label is never sent: it can give away answers.)
+  kind: "today" | "revision" | "catchup";
+  topic: string | null; // short lesson topic, for today's questions
   answered: null | { chosen: number; correct: boolean; answer_index: number; why: string };
 };
 
@@ -75,7 +77,7 @@ export async function getOrBuildQuiz(child: Person, today: string): Promise<stri
 
   const { today: nToday, revision: nRevision } = split(lesson.question_count);
   const todayIds = qs.slice(0, nToday).map((q) => q.id);
-  const revisionIds = await pickRevision(child.id, child.class_id, today, nRevision, todayIds);
+  const { ids: revisionIds } = await pickRevision(child.id, child.class_id, today, nRevision, todayIds);
 
   const { error: insertError } = await db
     .from("quizzes")
@@ -102,12 +104,21 @@ export async function loadQuiz(childId: string, quizId: string): Promise<Quiz | 
   const [{ data: rows, error }, { data: attempts }] = await Promise.all([
     db
       .from("questions")
-      .select("id, stem, options, concept, why, answer_index, lessons:lesson_id (lesson_date)")
+      .select("id, stem, options, why, answer_index, lessons:lesson_id (lesson_date, topic)")
       .in("id", quiz.question_ids)
-      .returns<{ id: string; stem: string; options: string[]; concept: string; why: string; answer_index: number; lessons: { lesson_date: string } | null }[]>(),
+      .returns<{ id: string; stem: string; options: string[]; why: string; answer_index: number; lessons: { lesson_date: string; topic: string } | null }[]>(),
     db.from("attempts").select("question_id, chosen_index, is_correct").eq("quiz_id", quiz.id),
   ]);
   if (error) throw new Error(`Could not load questions: ${error.message}`);
+
+  // Questions this child answered in an EARLIER quiz: asking one again is revision, not catch-up.
+  const { data: before } = await db
+    .from("attempts")
+    .select("question_id")
+    .eq("child_id", childId)
+    .neq("quiz_id", quiz.id)
+    .in("question_id", quiz.question_ids);
+  const seenBefore = new Set((before ?? []).map((a) => a.question_id));
 
   const byId = new Map(rows.map((r) => [r.id, r]));
   const answers = new Map((attempts ?? []).map((a) => [a.question_id, a]));
@@ -121,9 +132,8 @@ export async function loadQuiz(childId: string, quizId: string): Promise<Quiz | 
       id: q.id,
       stem: q.stem,
       options: q.options as string[],
-      concept: q.concept,
-      // "Today" only for questions from the lesson taught on the quiz's day; everything else is revision.
-      kind: q.lessons?.lesson_date === quiz.quiz_date ? "today" : "revision",
+      kind: q.lessons?.lesson_date === quiz.quiz_date ? "today" : !q.lessons || seenBefore.has(q.id) ? "revision" : "catchup",
+      topic: q.lessons?.lesson_date === quiz.quiz_date ? q.lessons.topic.split(/[:.]/)[0].trim() : null,
       answered: a ? { chosen: a.chosen_index, correct: a.is_correct, answer_index: q.answer_index, why: q.why } : null,
     }];
   });

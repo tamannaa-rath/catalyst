@@ -46,7 +46,7 @@ Rules:
 - Keep every option SHORT: 1–4 words, at most 30 characters (they appear on small buttons and, later, on game doors). Put any detail in the question, not the options.
 - No "all of the above", "none of the above", or trick wording. No negatives like "Which is NOT…" unless needed.
 - "why": one or two friendly sentences explaining the right answer, written to the child.
-- "concept": a short, reusable label for the idea being tested (3–6 words, e.g. "Chlorophyll absorbs sunlight"). Questions testing the same idea must use the same label.
+- "concept": a short, neutral label naming WHAT the question is about, never its answer (3–6 words, e.g. "How plants store food", "Pigment that absorbs light", "Type of nutrient in sugar"). It must not contain the right answer or state a fact. Questions on the same idea use the same label.
 - "mistakes": for each WRONG option, keyed by its index ("0"–"3"), one short sentence on what choosing it suggests the child misunderstood. Do not include the correct index.
 - "source_page": null.
 - Every question must be different from the others and from any listed as "already used".`;
@@ -148,19 +148,30 @@ type Base = Pick<Question, "stem" | "options" | "answer_index" | "why" | "concep
 export async function writeVariant(base: Base, grade: number, simpler: boolean): Promise<Checked> {
   const prompt = `Grade ${grade}. A child got this question wrong:
 ${JSON.stringify({ stem: base.stem, options: base.options, answer_index: base.answer_index, concept: base.concept })}
-Write ONE new question that tests exactly the same idea ("${base.concept}") but uses different wording or a different everyday example, so it can't be answered by remembering the old one.
-${simpler ? "Make it EASIER than the original: a shorter question, a more familiar example, and only one tempting wrong option." : "Keep about the same difficulty."}
-Use the concept label "${base.concept}" exactly.
+Write ONE new question that checks the SAME FACT again, worded differently or with a different everyday example, so it can't be answered by remembering the old one.
+- Its right answer must be the same as the original's right answer: "${base.options[base.answer_index]}" (use those words).
+- Reuse the original's wrong options where they still make sense, so the same mix-up is tested again.
+- Do not ask about a different fact, even a related one.
+${simpler ? "- Make it EASIER than the original: a shorter question, a more familiar example, and only one tempting wrong option." : "- Keep about the same difficulty."}
 Return JSON only: {"questions":[{"stem":"","options":["","","",""],"answer_index":0,"why":"","concept":"","source_page":null,"mistakes":{"1":"","2":"","3":""}}]}`;
 
   // The concept label must stay the same so revision memory links it to the right idea, so we set it
   // ourselves instead of trusting (or rejecting) whatever label the AI wrote.
+  // The right answer must match the original's, or it isn't revising what the child got wrong.
+  const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, " ").trim();
+  const target = norm(base.options[base.answer_index]);
   const keepConcept = z.preprocess(
     (q) => (q && typeof q === "object" ? { ...q, concept: base.concept, source_page: null } : q),
-    GoodQuestion,
+    GoodQuestion.refine((q) => {
+      const right = norm(q.options[q.answer_index] ?? "");
+      return right.length > 0 && (right === target || right.includes(target) || target.includes(right));
+    }, `the right answer must be "${base.options[base.answer_index]}", the same as the original question's`),
   );
   const { questions } = await askJSON(prompt, z.object({ questions: z.array(keepConcept).length(1) }), { system: SYSTEM, temperature: 0.7 });
   const variant = shuffle({ ...questions[0], concept: base.concept, source_page: null });
   const [checked] = await verifyQuestions(grade, base.concept, [variant]);
-  return checked;
+  // If the checker's "fix" changed the right answer, keep the unchanged version instead.
+  const kept = norm(checked.options[checked.answer_index]);
+  if (kept && (kept === target || kept.includes(target) || target.includes(kept))) return checked;
+  return { ...variant, checked: false, verifier_note: null };
 }

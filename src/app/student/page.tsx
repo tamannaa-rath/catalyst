@@ -40,14 +40,15 @@ async function Home() {
   const topic = lesson?.topic.split(/[:.]/)[0].trim();
 
   // "3 new + 2 revision": from the quiz once it's made, or a preview of what Start will pick.
-  let fresh = 0, revision = 0;
+  let fresh = 0, revision = 0, catchup = 0;
   if (quiz) {
     fresh = quiz.questions.filter((q) => q.kind === "today").length;
-    revision = quiz.questions.length - fresh;
+    revision = quiz.questions.filter((q) => q.kind === "revision").length;
+    catchup = quiz.questions.filter((q) => q.kind === "catchup").length;
   } else if (lesson) {
     const parts = split(lesson.question_count);
     fresh = parts.today;
-    revision = (await pickRevision(me.id, classId, today, parts.revision)).length;
+    ({ revision, catchup } = await pickRevision(me.id, classId, today, parts.revision));
   }
 
   return (
@@ -80,7 +81,7 @@ async function Home() {
           <>
             <h2 className="text-[28px] leading-tight font-extrabold">{topic}</h2>
             <p className="font-semibold text-brand-soft">
-              {fresh} new{revision ? ` + ${revision} revision` : ""} · about {Math.max(2, fresh + revision)} min
+              {fresh} new{revision ? ` + ${revision} revision` : ""}{catchup ? ` + ${catchup} catch-up` : ""} · about {Math.max(2, fresh + revision + catchup)} min
             </p>
             {finished ? (
               <ButtonLink href="/student/done" tone="go">Done! Streak kept ✓</ButtonLink>

@@ -116,8 +116,10 @@ export async function ensureVariant(questionId: string, simpler: boolean): Promi
 
 // Up to `n` revision questions for a child today: ideas they got wrong that are due, then questions from
 // earlier lessons they missed (e.g. on days they didn't practise). Read-only, so the home screen can preview it.
-export async function pickRevision(childId: string, classId: string, today: string, n: number, exclude: string[] = []): Promise<string[]> {
-  if (n <= 0) return [];
+export async function pickRevision(
+  childId: string, classId: string, today: string, n: number, exclude: string[] = [],
+): Promise<{ ids: string[]; revision: number; catchup: number }> {
+  if (n <= 0) return { ids: [], revision: 0, catchup: 0 };
   const picked: string[] = [];
   const taken = new Set(exclude);
 
@@ -152,7 +154,9 @@ export async function pickRevision(childId: string, classId: string, today: stri
     }
   }
 
-  // 2. Still room: questions from this class's earlier lessons the child never answered.
+  const revision = picked.length;
+
+  // 2. Still room: catch-up questions from this class's earlier lessons the child never answered.
   if (picked.length < n) {
     const { data: earlier } = await db
       .from("lessons")
@@ -175,5 +179,5 @@ export async function pickRevision(childId: string, classId: string, today: stri
       }
     }
   }
-  return picked;
+  return { ids: picked, revision, catchup: picked.length - revision };
 }
