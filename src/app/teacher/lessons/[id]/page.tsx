@@ -54,8 +54,7 @@ async function QuizReady({ params }: { params: Promise<{ id: string }> }) {
   const n = lesson.question_count;
   const { today, revision } = split(n);
   const message =
-    `Today's Catalyst quiz for ${grade} is ready! ${n} questions, about ${n} minutes. ` +
-    `Open: ${link} (open till ${QUIZ_CLOSES})`;
+    `Today's Catalyst quiz for ${grade} is ready! ${n} questions, about ${n} minutes. `;
 
   return (
     <>
