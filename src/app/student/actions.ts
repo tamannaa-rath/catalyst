@@ -6,6 +6,7 @@ import { db, getToday } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 import { ensureVariant, recordAnswer } from "@/lib/revision";
 import { getOrBuildQuiz, loadQuiz } from "@/lib/student";
+import { cleanWhy } from "@/lib/why";
 
 /* ---------- S3: Start today's quiz ---------- */
 
@@ -58,7 +59,7 @@ export async function answerQuestion(quizId: string, questionId: string, chosen:
       correct: first?.is_correct ?? false,
       chosen: first?.chosen_index ?? chosen,
       answerIndex: q.answer_index,
-      why: q.why,
+      why: cleanWhy(q.why),
       already: true,
     };
   }
@@ -78,7 +79,7 @@ export async function answerQuestion(quizId: string, questionId: string, chosen:
   // Write the reworded question after the child already has their result, so they never wait for the AI.
   if (followUp) after(() => ensureVariant(followUp.variantOf, followUp.simpler));
 
-  return { ok: true, correct, chosen, answerIndex: q.answer_index, why: q.why };
+  return { ok: true, correct, chosen, answerIndex: q.answer_index, why: cleanWhy(q.why) };
 }
 
 /* ---------- S4c: finish and keep the streak ---------- */

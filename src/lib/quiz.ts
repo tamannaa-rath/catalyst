@@ -46,7 +46,7 @@ Rules:
 - Exactly 4 options, exactly ONE correct. Wrong options must be believable: use the mistakes children of this age really make.
 - Keep every option SHORT: 1–4 words, at most 30 characters (they appear on small buttons and, later, on game doors). Put any detail in the question, not the options.
 - No "all of the above", "none of the above", or trick wording. No negatives like "Which is NOT…" unless needed.
-- "why": one or two friendly sentences explaining the right answer, written to the child.
+- "why": one or two simple sentences explaining the right answer. The child sees it whether they were right OR wrong, so state the fact only: no praise or verdict ("Spot on!", "Correct!", "Well done", "Not quite"), no exclamation at the start.
 - "concept": a short, neutral label naming WHAT the question is about, never its answer (3–6 words, e.g. "How plants store food", "Pigment that absorbs light", "Type of nutrient in sugar"). It must not contain the right answer or state a fact. Questions on the same idea use the same label.
 - "mistakes": for each WRONG option, keyed by its index ("0"–"3"), one short sentence on what choosing it suggests the child misunderstood. Do not include the correct index.
 - "source_page": null.
@@ -132,7 +132,7 @@ For EACH question check:
 1. Exactly one option is correct, and it is the one at answer_index.
 2. The facts are right for the Indian (NCERT/CBSE) syllabus at this grade.
 3. The question is clear, kind and readable for this grade. Options are 1–4 words.
-4. "why" is true and explains the marked answer.
+4. "why" is true and explains the marked answer. It is shown after right AND wrong answers, so it must not praise or judge (no "Spot on!", "Correct!", "Well done"): if it does, fix it.
 If a question passes, return {"ok":true,"problem":null,"fixed":null}.
 If it fails, return {"ok":false,"problem":"<what was wrong, under 12 words, for the teacher, e.g. the first draft had two correct answers>","fixed":<the whole corrected question, same shape, same concept>}.
 Fix only what is wrong; keep the question's idea. Return JSON only: {"checks":[...]} with one entry per question, in order.`;

@@ -4,6 +4,7 @@ import type { Person } from "@/lib/session";
 import { mondayOf } from "@/lib/days";
 import { split } from "@/lib/quiz";
 import { pickRevision } from "@/lib/revision";
+import { cleanWhy } from "@/lib/why";
 
 /* ---------- Types ---------- */
 
@@ -118,7 +119,7 @@ export async function loadQuiz(childId: string, quizId: string): Promise<Quiz | 
       options: q.options as string[],
       kind: q.lessons?.lesson_date === quiz.quiz_date ? "today" : !q.lessons || seenBefore.has(q.id) ? "revision" : "catchup",
       topic: q.lessons?.lesson_date === quiz.quiz_date ? q.lessons.topic.split(/[:.]/)[0].trim() : null,
-      answered: a ? { chosen: a.chosen_index, correct: a.is_correct, answer_index: q.answer_index, why: q.why } : null,
+      answered: a ? { chosen: a.chosen_index, correct: a.is_correct, answer_index: q.answer_index, why: cleanWhy(q.why) } : null,
     }];
   });
 
