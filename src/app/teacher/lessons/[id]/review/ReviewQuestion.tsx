@@ -5,9 +5,9 @@ import { Button, Card } from "@/components/ui";
 import type { QuestionRow } from "@/lib/teacher";
 import { replaceQuestion, saveQuestion, type EditState } from "../../../actions";
 
-type Props = { lessonId: string; number: number; question: QuestionRow };
+type Props = { lessonId: string; number: number; question: QuestionRow; source: string };
 
-export function ReviewQuestion({ lessonId, number, question: q }: Props) {
+export function ReviewQuestion({ lessonId, number, question: q, source }: Props) {
   const [editing, setEditing] = useState(false);
   const [replacing, startReplace] = useTransition();
   const [replaceError, setReplaceError] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export function ReviewQuestion({ lessonId, number, question: q }: Props) {
     <Card className={editing ? "ring-4 ring-brand" : ""}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-marigold-soft px-2.5 py-1 text-[12px] font-extrabold">Q{number} · TODAY</span>
-        <span className="text-[12px] font-bold text-muted">From your topic line</span>
+        <span className="text-[12px] font-bold text-muted">{source}</span>
         {q.edited && !editing && (
           <span className="ml-auto rounded-full bg-mint-soft px-2.5 py-1 text-[12px] font-extrabold">EDITED BY YOU</span>
         )}

@@ -10,6 +10,7 @@ export type LessonRow = {
   difficulty: "easy" | "medium" | "hard";
   share_code: string;
   teacher_id: string;
+  document_ids: string[] | null;
   classes: ClassRow;
 };
 export type QuestionRow = {
@@ -23,6 +24,8 @@ export type QuestionRow = {
   edited: boolean;
   checked: boolean;
   verifier_note: string | null;
+  source_doc_id: string | null;
+  source_page: number | null;
 };
 
 export async function teacherClasses(teacherId: string): Promise<ClassRow[]> {
@@ -36,7 +39,7 @@ export async function teacherLesson(lessonId: string, teacherId: string): Promis
   if (!/^[0-9a-f-]{36}$/i.test(lessonId)) return null;
   const { data, error } = await db
     .from("lessons")
-    .select("id, topic, lesson_date, question_count, difficulty, share_code, teacher_id, classes:class_id (id, name, grade)")
+    .select("id, topic, lesson_date, question_count, difficulty, share_code, teacher_id, document_ids, classes:class_id (id, name, grade)")
     .eq("id", lessonId)
     .eq("teacher_id", teacherId)
     .maybeSingle<LessonRow>();
@@ -47,7 +50,7 @@ export async function teacherLesson(lessonId: string, teacherId: string): Promis
 export async function lessonQuestions(lessonId: string): Promise<QuestionRow[]> {
   const { data, error } = await db
     .from("questions")
-    .select("id, stem, options, answer_index, why, concept, mistakes, edited, checked, verifier_note")
+    .select("id, stem, options, answer_index, why, concept, mistakes, edited, checked, verifier_note, source_doc_id, source_page")
     .eq("lesson_id", lessonId)
     .order("created_at")
     .order("id");
@@ -64,3 +67,10 @@ export const initials = (name: string) =>
     .join("")
     .slice(0, 2)
     .toUpperCase();
+
+// Titles of a lesson's chapters, for "From Ch 3 Plants · p.12" labels.
+export async function docTitles(ids: string[] | null): Promise<Record<string, string>> {
+  if (!ids?.length) return {};
+  const { data } = await db.from("documents").select("id, title").in("id", ids);
+  return Object.fromEntries((data ?? []).map((d) => [d.id, d.title]));
+}

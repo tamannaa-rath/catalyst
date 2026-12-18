@@ -7,7 +7,8 @@ import { addDays, shortDate } from "@/lib/days";
 import { requireRole } from "@/lib/session";
 import { dayStats, lastLessonDay } from "@/lib/insights";
 import { teacherClasses, type ClassRow } from "@/lib/teacher";
-import { LessonForm } from "./LessonForm";
+import { classDocuments } from "@/lib/documents";
+import { LessonForm, type Chapter } from "./LessonForm";
 
 // T4 · Pick class + log today's lesson, with yesterday's results underneath
 export default function TeacherHome({ searchParams }: { searchParams: Promise<{ class?: string }> }) {
@@ -25,6 +26,11 @@ async function LogLesson({ searchParams }: { searchParams: Promise<{ class?: str
   const classes = await teacherClasses(me.id);
   const wanted = (await searchParams).class;
   const startClass = classes.find((c) => c.id === wanted)?.id;
+  // Ready chapters per class, for "Use the textbook" (T5).
+  const chapters: Record<string, Chapter[]> = {};
+  for (const d of await classDocuments(classes.map((c) => c.id))) {
+    if (d.status === "ready") (chapters[d.class_id] ??= []).push({ id: d.id, title: d.title, pages: d.page_count });
+  }
 
   return (
     <>
@@ -38,7 +44,7 @@ async function LogLesson({ searchParams }: { searchParams: Promise<{ class?: str
         <>
           {/* The key makes the form start fresh when a summary sends the teacher here for a class:
               Next.js keeps a page's old state when you come back to it, which would keep the old choice. */}
-          <LessonForm key={startClass ?? "none"} classes={classes} startClass={startClass} />
+          <LessonForm key={startClass ?? "none"} classes={classes} startClass={startClass} chapters={chapters} />
           <Suspense fallback={null}>
             <YesterdaysResults classes={classes} />
           </Suspense>

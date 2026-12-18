@@ -6,7 +6,7 @@ import { TeacherBar } from "@/components/TeacherBar";
 import { ButtonLink, Card, Screen } from "@/components/ui";
 import { requireRole } from "@/lib/session";
 import { QUIZ_CLOSES, QUIZ_OPENS, levelLabel, split } from "@/lib/quiz";
-import { lessonQuestions, teacherLesson } from "@/lib/teacher";
+import { docTitles, lessonQuestions, teacherLesson } from "@/lib/teacher";
 import { ShareLink } from "./ShareLink";
 
 // T6 · Quiz ready! + WhatsApp link
@@ -30,7 +30,8 @@ async function QuizReady({ params }: { params: Promise<{ id: string }> }) {
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
   const link = `${origin}/q/${lesson.share_code}`;
 
-  const questions = await lessonQuestions(lesson.id);
+  const [questions, titles] = await Promise.all([lessonQuestions(lesson.id), docTitles(lesson.document_ids)]);
+  const chapters = Object.values(titles);
   const checked = questions.length > 0 && questions.every((q) => q.checked);
   const fixed = questions.filter((q) => q.verifier_note && !q.edited).length;
 
@@ -74,6 +75,12 @@ async function QuizReady({ params }: { params: Promise<{ id: string }> }) {
         </p>
         <p className="rounded-2xl bg-bg p-3 text-sm font-semibold text-muted">
           <span className="font-extrabold text-ink">Topic:</span> {lesson.topic}
+          {chapters.length > 0 && (
+            <>
+              <br />
+              <span className="font-extrabold text-ink">From:</span> {chapters.join(", ")}
+            </>
+          )}
         </p>
         <p className={`text-sm font-bold ${checked ? "text-go-dark" : "text-muted"}`}>
           {checked
