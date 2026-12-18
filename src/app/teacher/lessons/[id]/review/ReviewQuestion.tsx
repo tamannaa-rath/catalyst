@@ -89,6 +89,9 @@ export function ReviewQuestion({ lessonId, number, question: q }: Props) {
             })}
           </ul>
           <p className="text-sm font-semibold text-muted"><span className="font-extrabold">Why:</span> {q.why}</p>
+          {q.verifier_note && !q.edited && (
+            <p className="rounded-xl bg-marigold-wash px-3 py-2 text-sm font-bold">{q.verifier_note}</p>
+          )}
 
           {replaceError && <p role="alert" className="rounded-xl bg-oops-bg p-3 text-sm font-bold text-oops-ink">{replaceError}</p>}
 

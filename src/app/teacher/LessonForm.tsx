@@ -14,9 +14,9 @@ const LEVELS = [
   { value: "hard", label: "Hard" },
 ];
 
-export function LessonForm({ classes }: { classes: ClassRow[] }) {
+export function LessonForm({ classes, startClass }: { classes: ClassRow[]; startClass?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createLesson, {});
-  const [classId, setClassId] = useState(classes.length === 1 ? classes[0].id : "");
+  const [classId, setClassId] = useState(startClass ?? (classes.length === 1 ? classes[0].id : ""));
   const [topic, setTopic] = useState("");
   const [count, setCount] = useState(5);
   const [level, setLevel] = useState("medium");

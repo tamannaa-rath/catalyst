@@ -57,6 +57,11 @@ const DIFFICULTY: Record<Level, string> = {
   hard: "Hard: mostly application and reasoning, still within the grade's syllabus.",
 };
 
+// A question the app can use: 4 different, short options.
+const GoodQuestion = QuestionSchema
+  .refine((q) => new Set(q.options.map((o) => o.trim().toLowerCase())).size === 4, "options must all be different")
+  .refine((q) => q.options.every((o) => o.trim().length <= 40), "every option must be 1–4 words (40 characters at most)");
+
 type Ask = { grade: number; topic: string; level: Level; n: number; avoid?: string[] };
 
 export async function writeQuestions({ grade, topic, level, n, avoid = [] }: Ask): Promise<Question[]> {
@@ -67,14 +72,7 @@ ${avoid.length ? `Already used (write different ones):\n${avoid.map((s) => `- ${
 Return JSON only, in this shape:
 {"questions":[{"stem":"","options":["","","",""],"answer_index":0,"why":"","concept":"","source_page":null,"mistakes":{"1":"","2":"","3":""}}]}`;
 
-  const schema = z.object({
-    questions: z
-      .array(
-        QuestionSchema.refine((q) => new Set(q.options.map((o) => o.trim().toLowerCase())).size === 4, "options must all be different")
-          .refine((q) => q.options.every((o) => o.trim().length <= 40), "every option must be 1–4 words (40 characters at most)"),
-      )
-      .length(n),
-  });
+  const schema = z.object({ questions: z.array(GoodQuestion).length(n) });
 
   const { questions } = await askJSON(prompt, schema, { system: SYSTEM, temperature: 0.6 });
   return questions.map(shuffle);
@@ -98,4 +96,71 @@ function shuffle(q: Question): Question {
     answer_index: order.indexOf(q.answer_index),
     mistakes,
   };
+}
+
+/* ---------- The verifier agent: a second, careful AI pass ---------- */
+
+export type Checked = Question & { checked: boolean; verifier_note: string | null };
+
+const CHECKER = `You are a careful school teacher checking quiz questions written by someone else, before children see them.
+For EACH question check:
+1. Exactly one option is correct, and it is the one at answer_index.
+2. The facts are right for the Indian (NCERT/CBSE) syllabus at this grade.
+3. The question is clear, kind and readable for this grade. Options are 1–4 words.
+4. "why" is true and explains the marked answer.
+If a question passes, return {"ok":true,"problem":null,"fixed":null}.
+If it fails, return {"ok":false,"problem":"<what was wrong, under 12 words, for the teacher, e.g. the first draft had two correct answers>","fixed":<the whole corrected question, same shape, same concept>}.
+Fix only what is wrong; keep the question's idea. Return JSON only: {"checks":[...]} with one entry per question, in order.`;
+
+// Checks questions and fixes any that fail. If the checker itself can't run (AI busy), the questions are
+// returned unchanged with checked = false, so a teacher is never blocked by it.
+export async function verifyQuestions(grade: number, topic: string, questions: Question[]): Promise<Checked[]> {
+  const unchecked = questions.map((q) => ({ ...q, checked: false, verifier_note: null }));
+  const schema = z.object({
+    checks: z
+      .array(z.object({ ok: z.boolean(), problem: z.string().nullable(), fixed: GoodQuestion.nullable() }))
+      .length(questions.length),
+  });
+  const prompt = `Grade ${grade}. The lesson was: """${topic.trim()}"""
+Questions to check:
+${JSON.stringify(questions.map(({ stem, options, answer_index, why, concept }, i) => ({ number: i + 1, stem, options, answer_index, why, concept })), null, 1)}`;
+
+  try {
+    const { checks } = await askJSON(prompt, schema, { system: CHECKER, temperature: 0.1 });
+    return questions.map((q, i) => {
+      const c = checks[i];
+      if (c.ok || !c.fixed) return { ...q, checked: true, verifier_note: null };
+      const problem = (c.problem ?? "it needed a fix").replace(/\.$/, "");
+      return { ...shuffle({ ...c.fixed, concept: q.concept, source_page: q.source_page }), checked: true, verifier_note: `Reworded by Catalyst: ${problem}.` };
+    });
+  } catch (e) {
+    console.error("[verifyQuestions] skipped:", e);
+    return unchecked;
+  }
+}
+
+/* ---------- Revision: a reworded question on the same idea ---------- */
+
+type Base = Pick<Question, "stem" | "options" | "answer_index" | "why" | "concept">;
+
+// Writes a new question on the same concept, so a child can't just remember yesterday's answer.
+// "simpler" is used when a child has got this idea wrong more than once.
+export async function writeVariant(base: Base, grade: number, simpler: boolean): Promise<Checked> {
+  const prompt = `Grade ${grade}. A child got this question wrong:
+${JSON.stringify({ stem: base.stem, options: base.options, answer_index: base.answer_index, concept: base.concept })}
+Write ONE new question that tests exactly the same idea ("${base.concept}") but uses different wording or a different everyday example, so it can't be answered by remembering the old one.
+${simpler ? "Make it EASIER than the original: a shorter question, a more familiar example, and only one tempting wrong option." : "Keep about the same difficulty."}
+Use the concept label "${base.concept}" exactly.
+Return JSON only: {"questions":[{"stem":"","options":["","","",""],"answer_index":0,"why":"","concept":"","source_page":null,"mistakes":{"1":"","2":"","3":""}}]}`;
+
+  // The concept label must stay the same so revision memory links it to the right idea, so we set it
+  // ourselves instead of trusting (or rejecting) whatever label the AI wrote.
+  const keepConcept = z.preprocess(
+    (q) => (q && typeof q === "object" ? { ...q, concept: base.concept, source_page: null } : q),
+    GoodQuestion,
+  );
+  const { questions } = await askJSON(prompt, z.object({ questions: z.array(keepConcept).length(1) }), { system: SYSTEM, temperature: 0.7 });
+  const variant = shuffle({ ...questions[0], concept: base.concept, source_page: null });
+  const [checked] = await verifyQuestions(grade, base.concept, [variant]);
+  return checked;
 }

@@ -1,9 +1,11 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { db, getToday } from "@/lib/db";
 import { actAs, getMe, requireRole } from "@/lib/demo";
+import { ensureVariant, recordAnswer } from "@/lib/revision";
 import { familyOf, getOrBuildQuiz, loadQuiz } from "@/lib/student";
 
 /* ---------- S1: a child taps their name ---------- */
@@ -45,7 +47,7 @@ export async function answerQuestion(quizId: string, questionId: string, chosen:
   if (quiz.quiz_date !== today) return { ok: false, error: "This quiz has closed. Today's quiz is on your home screen." };
   if (!quiz.questions.some((q) => q.id === questionId)) return { ok: false, error: "That question isn't in your quiz." };
 
-  const { data: q } = await db.from("questions").select("answer_index, why").eq("id", questionId).single();
+  const { data: q } = await db.from("questions").select("answer_index, why, concept, options").eq("id", questionId).single();
   if (!q) return { ok: false, error: "That question has been removed." };
 
   const { error } = await db.from("attempts").insert({
@@ -69,7 +71,21 @@ export async function answerQuestion(quizId: string, questionId: string, chosen:
   }
   if (error) return { ok: false, error: "Couldn't save your answer. Check your internet and tap Check again." };
 
-  return { ok: true, correct: chosen === q.answer_index, answerIndex: q.answer_index, why: q.why };
+  // Revision memory: a wrong answer brings the idea back in a few days; right answers retire it.
+  const correct = chosen === q.answer_index;
+  const followUp = await recordAnswer({
+    childId: me.id,
+    classId: me.class_id ?? "",
+    questionId,
+    concept: q.concept,
+    chosenText: (q.options as string[])[chosen],
+    correct,
+    today,
+  });
+  // Write the reworded question after the child already has their result, so they never wait for the AI.
+  if (followUp) after(() => ensureVariant(followUp.variantOf, followUp.simpler));
+
+  return { ok: true, correct, answerIndex: q.answer_index, why: q.why };
 }
 
 /* ---------- S4c: finish and keep the streak ---------- */

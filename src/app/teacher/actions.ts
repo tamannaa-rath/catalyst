@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, getToday } from "@/lib/db";
 import { requireRole } from "@/lib/demo";
-import { COUNTS, LEVELS, makeShareCode, split, writeQuestions, type Level } from "@/lib/quiz";
+import { COUNTS, LEVELS, makeShareCode, split, verifyQuestions, writeQuestions, type Level } from "@/lib/quiz";
 import { lessonQuestions, teacherClasses, teacherLesson } from "@/lib/teacher";
 
 export type FormState = { error?: string };
@@ -37,7 +37,8 @@ export async function createLesson(_prev: FormState, formData: FormData): Promis
 
   let questions;
   try {
-    questions = await writeQuestions({ grade: cls.grade, topic, level, n: split(count).today });
+    const drafts = await writeQuestions({ grade: cls.grade, topic, level, n: split(count).today });
+    questions = await verifyQuestions(cls.grade, topic, drafts); // second AI pass checks and fixes them
   } catch (e) {
     console.error("[createLesson] AI failed:", e);
     return { error: BUSY_MESSAGE };
@@ -118,7 +119,7 @@ export async function saveQuestion(lessonId: string, _prev: EditState, formData:
 
   const { error } = await db
     .from("questions")
-    .update({ stem, options, answer_index: answerIndex, why, mistakes, edited: true })
+    .update({ stem, options, answer_index: answerIndex, why, mistakes, edited: true, verifier_note: null })
     .eq("id", questionId)
     .eq("lesson_id", lessonId);
   if (error) return { error: `Could not save: ${error.message}` };
@@ -139,13 +140,14 @@ export async function replaceQuestion(lessonId: string, questionId: string): Pro
 
   let fresh;
   try {
-    [fresh] = await writeQuestions({
+    const drafts = await writeQuestions({
       grade: lesson.classes.grade,
       topic: lesson.topic,
       level: lesson.difficulty,
       n: 1,
       avoid: all.map((q) => q.stem),
     });
+    [fresh] = await verifyQuestions(lesson.classes.grade, lesson.topic, drafts);
   } catch (e) {
     console.error("[replaceQuestion] AI failed:", e);
     return { error: BUSY_MESSAGE };

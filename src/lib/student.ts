@@ -1,6 +1,9 @@
 import "server-only";
 import { db } from "@/lib/db";
 import type { Person } from "@/lib/demo";
+import { mondayOf } from "@/lib/days";
+import { split } from "@/lib/quiz";
+import { pickRevision } from "@/lib/revision";
 
 /* ---------- Types ---------- */
 
@@ -51,7 +54,8 @@ export async function todayLesson(classId: string, today: string): Promise<Today
   return data[0] ?? null;
 }
 
-// Returns the child's quiz for today, making it the first time. Phase 3 adds revision questions here.
+// Returns the child's quiz for today, making it the first time:
+// today's questions first, then revision picked for this child (5 → 3 + 2, 10 → 6 + 4, 15 → 9 + 6).
 export async function getOrBuildQuiz(child: Person, today: string): Promise<string | null> {
   const existing = await quizIdFor(child.id, today);
   if (existing) return existing;
@@ -69,9 +73,13 @@ export async function getOrBuildQuiz(child: Person, today: string): Promise<stri
   if (error) throw new Error(`Could not load questions: ${error.message}`);
   if (!qs.length) return null;
 
+  const { today: nToday, revision: nRevision } = split(lesson.question_count);
+  const todayIds = qs.slice(0, nToday).map((q) => q.id);
+  const revisionIds = await pickRevision(child.id, child.class_id, today, nRevision, todayIds);
+
   const { error: insertError } = await db
     .from("quizzes")
-    .insert({ child_id: child.id, quiz_date: today, question_ids: qs.map((q) => q.id) });
+    .insert({ child_id: child.id, quiz_date: today, question_ids: [...todayIds, ...revisionIds] });
   // 23505 = someone (a double tap) already made it. Either way, read it back.
   if (insertError && insertError.code !== "23505") throw new Error(`Could not make the quiz: ${insertError.message}`);
   return quizIdFor(child.id, today);
@@ -92,7 +100,11 @@ export async function loadQuiz(childId: string, quizId: string): Promise<Quiz | 
   if (!quiz) return null;
 
   const [{ data: rows, error }, { data: attempts }] = await Promise.all([
-    db.from("questions").select("id, stem, options, concept, why, answer_index, lesson_id").in("id", quiz.question_ids),
+    db
+      .from("questions")
+      .select("id, stem, options, concept, why, answer_index, lessons:lesson_id (lesson_date)")
+      .in("id", quiz.question_ids)
+      .returns<{ id: string; stem: string; options: string[]; concept: string; why: string; answer_index: number; lessons: { lesson_date: string } | null }[]>(),
     db.from("attempts").select("question_id, chosen_index, is_correct").eq("quiz_id", quiz.id),
   ]);
   if (error) throw new Error(`Could not load questions: ${error.message}`);
@@ -110,7 +122,8 @@ export async function loadQuiz(childId: string, quizId: string): Promise<Quiz | 
       stem: q.stem,
       options: q.options as string[],
       concept: q.concept,
-      kind: q.lesson_id ? "today" : "revision",
+      // "Today" only for questions from the lesson taught on the quiz's day; everything else is revision.
+      kind: q.lessons?.lesson_date === quiz.quiz_date ? "today" : "revision",
       answered: a ? { chosen: a.chosen_index, correct: a.is_correct, answer_index: q.answer_index, why: q.why } : null,
     }];
   });
@@ -146,9 +159,7 @@ export async function streakFor(childId: string, classId: string, today: string)
 
 // Monday–Friday of the week containing `today`, and whether the child finished each day.
 export async function weekFor(childId: string, today: string) {
-  const d = new Date(`${today}T00:00:00Z`);
-  const monday = new Date(d);
-  monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  const monday = new Date(`${mondayOf(today)}T00:00:00Z`);
   const dates = Array.from({ length: 5 }, (_, i) => {
     const x = new Date(monday);
     x.setUTCDate(monday.getUTCDate() + i);
@@ -178,4 +189,37 @@ export async function classLitToday(classId: string, today: string) {
     .not("finished_at", "is", null)
     .in("child_id", ids);
   return { lit: count ?? 0, total: ids.length };
+}
+
+// This week's regulars: children who finished every lesson day this week so far (today only counts once
+// it's done). First names only, A to Z, no scores: the only list other children see (privacy note).
+export async function regularsThisWeek(classId: string, today: string): Promise<string[]> {
+  const monday = mondayOf(today);
+  const { data: lessonRows } = await db
+    .from("lessons")
+    .select("lesson_date")
+    .eq("class_id", classId)
+    .gte("lesson_date", monday)
+    .lte("lesson_date", today);
+  const days = [...new Set((lessonRows ?? []).map((l) => l.lesson_date))];
+  if (!days.length) return [];
+
+  const { data: kids } = await db.from("people").select("id, name").eq("role", "child").eq("class_id", classId);
+  const { data: done } = await db
+    .from("quizzes")
+    .select("child_id, quiz_date")
+    .in("quiz_date", days)
+    .not("finished_at", "is", null)
+    .in("child_id", (kids ?? []).map((k) => k.id));
+
+  const byKid = new Map<string, Set<string>>();
+  (done ?? []).forEach((q) => byKid.set(q.child_id, (byKid.get(q.child_id) ?? new Set()).add(q.quiz_date)));
+
+  return (kids ?? [])
+    .filter((k) => {
+      const mine = byKid.get(k.id);
+      return !!mine && days.every((d) => mine.has(d) || d === today);
+    })
+    .map((k) => k.name)
+    .sort((a, b) => a.localeCompare(b));
 }

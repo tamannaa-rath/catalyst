@@ -34,7 +34,8 @@ export function QuizScreen({ quiz }: { quiz: Quiz }) {
 
       <h1 className="text-[26px] leading-snug font-extrabold">{q.stem}</h1>
 
-      <div className="flex flex-col gap-3" role="radiogroup" aria-label="Answers">
+      {/* key: a fresh set of buttons per question, so colours from the last answer don't fade across */}
+      <div key={q.id} className="flex flex-col gap-3" role="radiogroup" aria-label="Answers">
         {q.options.map((label, i) => {
           const state = !result
             ? picked === i ? "selected" : "idle"

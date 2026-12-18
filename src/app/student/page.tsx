@@ -5,6 +5,7 @@ import { Button, ButtonLink, Card, Screen } from "@/components/ui";
 import { db, getToday } from "@/lib/db";
 import { requireRole } from "@/lib/demo";
 import { split } from "@/lib/quiz";
+import { pickRevision } from "@/lib/revision";
 import { classLitToday, streakFor, todayLesson, todaysQuiz, weekFor } from "@/lib/student";
 import { startQuiz } from "./actions";
 
@@ -38,6 +39,17 @@ async function Home() {
   const finished = !!quiz?.finished_at;
   const topic = lesson?.topic.split(/[:.]/)[0].trim();
 
+  // "3 new + 2 revision": from the quiz once it's made, or a preview of what Start will pick.
+  let fresh = 0, revision = 0;
+  if (quiz) {
+    fresh = quiz.questions.filter((q) => q.kind === "today").length;
+    revision = quiz.questions.length - fresh;
+  } else if (lesson) {
+    const parts = split(lesson.question_count);
+    fresh = parts.today;
+    revision = (await pickRevision(me.id, classId, today, parts.revision)).length;
+  }
+
   return (
     <>
       <div className="flex items-center justify-between">
@@ -68,8 +80,7 @@ async function Home() {
           <>
             <h2 className="text-[28px] leading-tight font-extrabold">{topic}</h2>
             <p className="font-semibold text-brand-soft">
-              {/* Until Phase 3 adds revision, a quiz is today's share of the questions. */}
-              {total || split(lesson.question_count).today} questions · about {Math.max(2, total || split(lesson.question_count).today)} min
+              {fresh} new{revision ? ` + ${revision} revision` : ""} · about {Math.max(2, fresh + revision)} min
             </p>
             {finished ? (
               <ButtonLink href="/student/done" tone="go">Done! Streak kept ✓</ButtonLink>
@@ -103,13 +114,13 @@ async function Home() {
       </Card>
 
       {/* Class goal: everyone's flame lit together, no ranks */}
-      <div className="flex flex-col gap-3 rounded-[22px] bg-mint-wash p-4 shadow-[0_4px_0_var(--color-mint-soft)]">
-        <h2 className="text-xl font-extrabold">Light up {cls?.name}</h2>
+      <Link href="/student/class" className="flex flex-col gap-3 rounded-[22px] bg-mint-wash p-4 text-ink no-underline shadow-[0_4px_0_var(--color-mint-soft)] active:translate-y-1 active:shadow-none">
+        <h2 className="flex justify-between text-xl font-extrabold">Light up {cls?.name} <span aria-hidden="true" className="text-go-dark">›</span></h2>
         <div className="h-3 overflow-hidden rounded-full bg-white">
           <div className="h-full rounded-full bg-go" style={{ width: `${lit.total ? Math.round((lit.lit / lit.total) * 100) : 0}%` }} />
         </div>
         <p className="font-bold">{lit.lit} of {lit.total} flames lit today</p>
-      </div>
+      </Link>
     </>
   );
 }

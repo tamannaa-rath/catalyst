@@ -21,6 +21,8 @@ export type QuestionRow = {
   concept: string;
   mistakes: Record<string, string>;
   edited: boolean;
+  checked: boolean;
+  verifier_note: string | null;
 };
 
 export async function teacherClasses(teacherId: string): Promise<ClassRow[]> {
@@ -45,7 +47,7 @@ export async function teacherLesson(lessonId: string, teacherId: string): Promis
 export async function lessonQuestions(lessonId: string): Promise<QuestionRow[]> {
   const { data, error } = await db
     .from("questions")
-    .select("id, stem, options, answer_index, why, concept, mistakes, edited")
+    .select("id, stem, options, answer_index, why, concept, mistakes, edited, checked, verifier_note")
     .eq("lesson_id", lessonId)
     .order("created_at")
     .order("id");

@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import { Flame } from "@/components/Flame";
 import { Card, Screen } from "@/components/ui";
-import { db } from "@/lib/db";
-import { chooseWho } from "./actions";
+import { Button } from "@/components/ui";
+import { db, getToday } from "@/lib/db";
+import { shortDate } from "@/lib/days";
+import { chooseWho, nextDay } from "./actions";
 
 // TEMPORARY: lets you jump in as any demo person until real logins exist (Phase 4).
 export default function DemoPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
@@ -16,9 +18,26 @@ export default function DemoPage({ searchParams }: { searchParams: Promise<{ nex
         </div>
       </header>
       <Suspense fallback={<p className="font-semibold text-muted">Loading people…</p>}>
+        <Clock />
         <People searchParams={searchParams} />
       </Suspense>
     </Screen>
+  );
+}
+
+// The demo clock: everything in Catalyst uses this date as "today".
+async function Clock() {
+  const today = await getToday();
+  return (
+    <div className="flex items-center gap-3 rounded-[22px] bg-marigold-wash p-4 shadow-[0_4px_0_var(--color-marigold-soft)]">
+      <div className="flex-1">
+        <p className="text-[12px] font-extrabold tracking-wide text-muted">DEMO CLOCK</p>
+        <p className="font-heading text-2xl leading-tight font-extrabold">{shortDate(today)}</p>
+      </div>
+      <form action={nextDay} className="shrink-0">
+        <Button type="submit" tone="marigold" className="min-h-12 px-4 text-lg whitespace-nowrap">Next day →</Button>
+      </form>
+    </div>
   );
 }
 

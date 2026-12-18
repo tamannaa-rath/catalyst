@@ -67,6 +67,7 @@ async function Done() {
       </div>
 
       <div className="mt-auto flex flex-col gap-3">
+        <ButtonLink href="/student/class" tone="go">See {cls?.name ?? "your class"}&apos;s flames</ButtonLink>
         <ButtonLink href="/student/review" tone="plain">Review my answers</ButtonLink>
         <ButtonLink href="/student">Back home</ButtonLink>
       </div>

@@ -6,7 +6,7 @@ import { TeacherBar } from "@/components/TeacherBar";
 import { ButtonLink, Card, Screen } from "@/components/ui";
 import { requireRole } from "@/lib/demo";
 import { QUIZ_CLOSES, QUIZ_OPENS, levelLabel, split } from "@/lib/quiz";
-import { teacherLesson } from "@/lib/teacher";
+import { lessonQuestions, teacherLesson } from "@/lib/teacher";
 import { ShareLink } from "./ShareLink";
 
 // T6 · Quiz ready! + WhatsApp link
@@ -29,6 +29,10 @@ async function QuizReady({ params }: { params: Promise<{ id: string }> }) {
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
   const link = `${origin}/q/${lesson.share_code}`;
+
+  const questions = await lessonQuestions(lesson.id);
+  const checked = questions.length > 0 && questions.every((q) => q.checked);
+  const fixed = questions.filter((q) => q.verifier_note && !q.edited).length;
 
   const grade = `Grade ${lesson.classes.grade}`;
   const n = lesson.question_count;
@@ -70,6 +74,11 @@ async function QuizReady({ params }: { params: Promise<{ id: string }> }) {
         </p>
         <p className="rounded-2xl bg-bg p-3 text-sm font-semibold text-muted">
           <span className="font-extrabold text-ink">Topic:</span> {lesson.topic}
+        </p>
+        <p className={`text-sm font-bold ${checked ? "text-go-dark" : "text-muted"}`}>
+          {checked
+            ? `✓ Every question checked by Catalyst${fixed ? ` · ${fixed} reworded` : ""}`
+            : "Catalyst couldn't double-check these just now. Please glance over them."}
         </p>
         <ButtonLink href={`/teacher/lessons/${lesson.id}/review`} tone="plain">
           Review questions
