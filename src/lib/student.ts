@@ -32,6 +32,7 @@ export async function todayLesson(classId: string, today: string): Promise<Today
     .select("id, topic, question_count, classes:class_id (name, grade)")
     .eq("class_id", classId)
     .eq("lesson_date", today)
+    .eq("status", "ready")
     .order("created_at", { ascending: false })
     .limit(1)
     .returns<TodayLesson[]>();
@@ -135,7 +136,7 @@ export async function todaysQuiz(childId: string, today: string): Promise<Quiz |
 // Days with no lesson (weekends, holidays) don't break it, and today only counts once it's done.
 export async function streakFor(childId: string, classId: string, today: string): Promise<number> {
   const [{ data: lessonDays }, { data: done }] = await Promise.all([
-    db.from("lessons").select("lesson_date").eq("class_id", classId).lte("lesson_date", today).order("lesson_date", { ascending: false }).limit(400),
+    db.from("lessons").select("lesson_date").eq("class_id", classId).eq("status", "ready").lte("lesson_date", today).order("lesson_date", { ascending: false }).limit(400),
     db.from("quizzes").select("quiz_date").eq("child_id", childId).not("finished_at", "is", null).lte("quiz_date", today),
   ]);
   const finished = new Set((done ?? []).map((q) => q.quiz_date));
@@ -192,6 +193,7 @@ export async function regularsThisWeek(classId: string, today: string): Promise<
     .from("lessons")
     .select("lesson_date")
     .eq("class_id", classId)
+    .eq("status", "ready")
     .gte("lesson_date", monday)
     .lte("lesson_date", today);
   const days = [...new Set((lessonRows ?? []).map((l) => l.lesson_date))];

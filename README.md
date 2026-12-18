@@ -396,7 +396,7 @@ npm install
 ```mermaid
 flowchart LR
     A[schema.sql] --> B[login.sql] --> C[phase1.sql] --> D[phase2.sql] --> E[phase3.sql]
-    E --> F[phase4.sql] --> G[phase5.sql] --> H[phase6.sql] --> I[phase7.sql] --> J["seed.sql 🌱"]
+    E --> F[phase4.sql] --> G[phase5.sql] --> H[phase6.sql] --> I[phase7.sql] --> K[phase8.sql] --> J["seed.sql 🌱"]
 ```
 
 Run `seed.sql` again at any time to reset the demo.

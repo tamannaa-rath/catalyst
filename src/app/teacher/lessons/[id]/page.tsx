@@ -6,8 +6,9 @@ import { TeacherBar } from "@/components/TeacherBar";
 import { ButtonLink, Card, Screen } from "@/components/ui";
 import { requireRole } from "@/lib/session";
 import { QUIZ_CLOSES, QUIZ_OPENS, levelLabel, split } from "@/lib/quiz";
-import { docTitles, lessonQuestions, teacherLesson } from "@/lib/teacher";
+import { docTitles, lessonQuestions, lessonState, teacherLesson } from "@/lib/teacher";
 import { ShareLink } from "./ShareLink";
+import { Writing, WritingFailed } from "./Writing";
 
 // T6 · Quiz ready! + WhatsApp link
 export default function QuizReadyPage({ params }: { params: Promise<{ id: string }> }) {
@@ -24,6 +25,20 @@ async function QuizReady({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireRole("teacher");
   const lesson = await teacherLesson((await params).id, me.id);
   if (!lesson) notFound();
+
+  const state = lessonState(lesson);
+  if (state !== "ready") {
+    return (
+      <>
+        <TeacherBar name={me.name} back={{ href: "/teacher", label: "New lesson" }} />
+        {state === "writing" ? (
+          <Writing count={split(lesson.question_count).today} topic={lesson.topic} />
+        ) : (
+          <WritingFailed lessonId={lesson.id} topic={lesson.topic} />
+        )}
+      </>
+    );
+  }
 
   // The link has to work from a phone, so build it from the address the teacher is using.
   const h = await headers();

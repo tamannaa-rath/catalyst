@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { askJSON } from "@/lib/ai";
 import { db, getToday } from "@/lib/db";
@@ -9,7 +10,7 @@ import { requireRole } from "@/lib/session";
 import { COUNTS, LEVELS, makeShareCode, split, verifyQuestions, writeQuestions, type Level } from "@/lib/quiz";
 import { sourcesFor } from "@/lib/documents";
 import { LIMIT_MESSAGE, allowAI } from "@/lib/limits";
-import { lessonQuestions, teacherClasses, teacherLesson } from "@/lib/teacher";
+import { lessonQuestions, lessonState, teacherClasses, teacherLesson } from "@/lib/teacher";
 
 export type FormState = { error?: string };
 
@@ -47,19 +48,13 @@ export async function createLesson(_prev: FormState, formData: FormData): Promis
 
   if (!(await allowAI(me.id, "lesson"))) return { error: LIMIT_MESSAGE };
 
-  let questions;
-  try {
-    const drafts = await writeQuestions({ grade: cls.grade, topic, level, n: split(count).today, sources });
-    questions = await verifyQuestions(cls.grade, topic, drafts); // second AI pass checks and fixes them
-  } catch (e) {
-    console.error("[createLesson] AI failed:", e);
-    return { error: BUSY_MESSAGE };
-  }
-
-  // Share codes are random, so on the rare clash with an existing one, try another.
+  // Save the lesson straight away, then write the questions in the background. The teacher's page
+  // shows "Writing your questions…" and refreshes itself, so a slow AI or a dropped phone connection
+  // never loses the lesson.
   const today = await getToday();
   let lessonId: string | null = null;
   for (let attempt = 0; attempt < 5 && !lessonId; attempt++) {
+    // Share codes are random, so on the rare clash with an existing one, try another.
     const { data, error } = await db
       .from("lessons")
       .insert({
@@ -72,6 +67,8 @@ export async function createLesson(_prev: FormState, formData: FormData): Promis
         share_code: makeShareCode(cls.grade),
         document_ids: docIds,
         document_id: docIds[0] ?? null,
+        status: "writing",
+        writing_since: new Date().toISOString(),
       })
       .select("id")
       .single();
@@ -80,21 +77,67 @@ export async function createLesson(_prev: FormState, formData: FormData): Promis
   }
   if (!lessonId) return { error: "Could not make a share link. Please try again." };
 
-  const { error: qError } = await db.from("questions").insert(
-    questions.map(({ source_doc, ...q }) => ({
-      ...q,
-      class_id: cls.id,
-      lesson_id: lessonId,
-      origin: "lesson",
-      source_doc_id: source_doc ? docIds[source_doc - 1] ?? null : null,
-    })),
-  );
-  if (qError) {
-    await db.from("lessons").delete().eq("id", lessonId); // don't leave a lesson with no questions
-    return { error: `Could not save the questions: ${qError.message}` };
-  }
+  const id = lessonId;
+  after(() => fillLesson(id, { classId: cls.id, grade: cls.grade, topic, level, n: split(count).today, sources, docIds }));
+  redirect(`/teacher/lessons/${id}`); // T6: shows "Writing…", then "Quiz ready!"
+}
 
-  redirect(`/teacher/lessons/${lessonId}`); // T6: quiz ready
+type FillInput = {
+  classId: string;
+  grade: number;
+  topic: string;
+  level: Level;
+  n: number;
+  sources: Awaited<ReturnType<typeof sourcesFor>>["sources"];
+  docIds: string[];
+};
+
+// Runs after the response: write, check, save, then mark the lesson ready (or failed, so the teacher can retry).
+async function fillLesson(lessonId: string, a: FillInput) {
+  try {
+    const drafts = await writeQuestions({ grade: a.grade, topic: a.topic, level: a.level, n: a.n, sources: a.sources });
+    const questions = await verifyQuestions(a.grade, a.topic, drafts); // second AI pass checks and fixes them
+    await db.from("questions").delete().eq("lesson_id", lessonId); // in case an earlier try half-finished
+    const { error } = await db.from("questions").insert(
+      questions.map(({ source_doc, ...q }) => ({
+        ...q,
+        class_id: a.classId,
+        lesson_id: lessonId,
+        origin: "lesson",
+        source_doc_id: source_doc ? a.docIds[source_doc - 1] ?? null : null,
+      })),
+    );
+    if (error) throw new Error(`Could not save the questions: ${error.message}`);
+    await db.from("lessons").update({ status: "ready" }).eq("id", lessonId);
+  } catch (e) {
+    console.error("[fillLesson] failed:", e);
+    await db.from("lessons").update({ status: "failed" }).eq("id", lessonId);
+  }
+}
+
+// "Try again" on a lesson whose questions couldn't be written.
+export async function retryLesson(lessonId: string): Promise<{ error?: string }> {
+  const me = await requireRole("teacher");
+  const lesson = await teacherLesson(lessonId, me.id);
+  if (!lesson) return { error: "That lesson isn't yours." };
+  if (lessonState(lesson) !== "failed") return {};
+  if (!(await allowAI(me.id, "lesson"))) return { error: LIMIT_MESSAGE };
+
+  const { sources, ids: docIds } = await sourcesFor(lesson.document_ids ?? []);
+  await db.from("lessons").update({ status: "writing", writing_since: new Date().toISOString() }).eq("id", lesson.id);
+  after(() =>
+    fillLesson(lesson.id, {
+      classId: lesson.classes.id,
+      grade: lesson.classes.grade,
+      topic: lesson.topic,
+      level: lesson.difficulty as Level,
+      n: split(lesson.question_count).today,
+      sources,
+      docIds,
+    }),
+  );
+  refresh();
+  return {};
 }
 
 /* ---------- T7: edit one question ---------- */

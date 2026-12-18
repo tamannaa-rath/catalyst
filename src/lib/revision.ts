@@ -162,6 +162,7 @@ export async function pickRevision(
       .from("lessons")
       .select("id")
       .eq("class_id", classId)
+      .eq("status", "ready")
       .lt("lesson_date", today)
       .order("lesson_date", { ascending: false })
       .limit(10);

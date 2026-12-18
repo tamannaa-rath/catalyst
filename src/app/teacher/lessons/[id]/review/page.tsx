@@ -1,10 +1,10 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { TeacherBar } from "@/components/TeacherBar";
 import { ButtonLink, Screen } from "@/components/ui";
 import { requireRole } from "@/lib/session";
 import { levelLabel, split } from "@/lib/quiz";
-import { docTitles, lessonQuestions, teacherLesson } from "@/lib/teacher";
+import { docTitles, lessonQuestions, lessonState, teacherLesson } from "@/lib/teacher";
 import { ReviewQuestion } from "./ReviewQuestion";
 
 // T7 · Review + edit questions
@@ -22,6 +22,7 @@ async function Review({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireRole("teacher");
   const lesson = await teacherLesson((await params).id, me.id);
   if (!lesson) notFound();
+  if (lessonState(lesson) !== "ready") redirect(`/teacher/lessons/${lesson.id}`); // still writing, or failed
   const [questions, titles] = await Promise.all([lessonQuestions(lesson.id), docTitles(lesson.document_ids)]);
   const sourceOf = (q: { source_doc_id: string | null; source_page: number | null }) =>
     q.source_doc_id && titles[q.source_doc_id] ? `From ${titles[q.source_doc_id]} · p.${q.source_page}` : "From your topic line";

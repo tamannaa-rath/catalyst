@@ -22,6 +22,7 @@ export async function lastLessonDay(classId: string, today: string): Promise<str
     .from("lessons")
     .select("lesson_date")
     .eq("class_id", classId)
+    .eq("status", "ready")
     .lt("lesson_date", today)
     .order("lesson_date", { ascending: false })
     .limit(1);
@@ -80,6 +81,7 @@ async function buildInsight(classId: string, grade: number, day: string): Promis
     .from("lessons")
     .select("id")
     .eq("class_id", classId)
+    .eq("status", "ready")
     .eq("lesson_date", day)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -141,6 +143,7 @@ export async function notPractised(classId: string, day: string) {
     .from("lessons")
     .select("lesson_date")
     .eq("class_id", classId)
+    .eq("status", "ready")
     .lte("lesson_date", day)
     .order("lesson_date", { ascending: false })
     .limit(20);

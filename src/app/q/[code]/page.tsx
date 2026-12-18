@@ -21,7 +21,7 @@ export default function QuizLinkPage({ params }: { params: Promise<{ code: strin
 async function Who({ params }: { params: Promise<{ code: string }> }) {
   const code = (await params).code.toUpperCase();
   const { data: lesson } = /^G\d{1,2}-[A-Z0-9]{4}$/.test(code)
-    ? await db.from("lessons").select("id, classes:class_id (grade)").eq("share_code", code).maybeSingle<{ id: string; classes: { grade: number } }>()
+    ? await db.from("lessons").select("id, classes:class_id (grade)").eq("share_code", code).eq("status", "ready").maybeSingle<{ id: string; classes: { grade: number } }>()
     : { data: null };
 
   if (!lesson) {

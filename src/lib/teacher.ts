@@ -11,6 +11,8 @@ export type LessonRow = {
   share_code: string;
   teacher_id: string;
   document_ids: string[] | null;
+  status: "writing" | "ready" | "failed";
+  writing_since: string | null;
   classes: ClassRow;
 };
 export type QuestionRow = {
@@ -39,12 +41,19 @@ export async function teacherLesson(lessonId: string, teacherId: string): Promis
   if (!/^[0-9a-f-]{36}$/i.test(lessonId)) return null;
   const { data, error } = await db
     .from("lessons")
-    .select("id, topic, lesson_date, question_count, difficulty, share_code, teacher_id, document_ids, classes:class_id (id, name, grade)")
+    .select("id, topic, lesson_date, question_count, difficulty, share_code, teacher_id, document_ids, status, writing_since, classes:class_id (id, name, grade)")
     .eq("id", lessonId)
     .eq("teacher_id", teacherId)
     .maybeSingle<LessonRow>();
   if (error) throw new Error(`Could not load lesson: ${error.message}`);
   return data;
+}
+
+// Questions take about a minute. Still "writing" after 6 minutes means the server stopped partway.
+export const STUCK_AFTER_MS = 6 * 60 * 1000;
+export function lessonState(l: Pick<LessonRow, "status" | "writing_since">): "writing" | "ready" | "failed" {
+  if (l.status === "writing" && l.writing_since && Date.now() - new Date(l.writing_since).getTime() > STUCK_AFTER_MS) return "failed";
+  return l.status;
 }
 
 export async function lessonQuestions(lessonId: string): Promise<QuestionRow[]> {
