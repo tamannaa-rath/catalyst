@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Screen } from "@/components/ui";
 import { childHint, parentPinHint } from "@/lib/demoHints";
 import { familySession } from "@/lib/family";
 import { ChildLogin } from "./ChildLogin";
@@ -8,11 +7,12 @@ import { ChildLogin } from "./ChildLogin";
 // S2 · A child logs in on the family phone with their secret picture + 4 numbers.
 export default function ChildLoginPage({ params }: { params: Promise<{ childId: string }> }) {
   return (
-    <Screen>
+    // Like <Screen>, with less padding, so the pictures and the keypad fit without scrolling.
+    <main className="mx-auto flex min-h-dvh w-full max-w-97.5 flex-col gap-3 px-5 py-4">
       <Suspense fallback={<p className="pt-10 text-center font-semibold text-muted">Loading…</p>}>
         <Login params={params} />
       </Suspense>
-    </Screen>
+    </main>
   );
 }
 

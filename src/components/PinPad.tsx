@@ -28,10 +28,10 @@ export function PinPad({ onComplete, disabled, wrong, label = "Your 4 numbers" }
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <p className="text-center font-extrabold text-muted">{label}</p>
       <PinDots filled={pin.length} wrong={wrong && pin.length === 0} />
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-2 [@media(min-height:860px)]:gap-3">
         {KEYS.map((k, i) =>
           k === "" ? (
             <span key={i} />
@@ -42,7 +42,8 @@ export function PinPad({ onComplete, disabled, wrong, label = "Your 4 numbers" }
               disabled={disabled}
               onClick={() => press(k)}
               aria-label={k === "⌫" ? "Delete" : k}
-              className="min-h-16 rounded-2xl bg-white font-heading text-3xl font-extrabold shadow-[0_4px_0_var(--color-line)] active:translate-y-1 active:shadow-none disabled:opacity-50"
+              // 48px keys on short phones, 52px on most, 64px on tall ones, so the child login fits on one screen.
+              className="min-h-12 [@media(min-height:700px)]:min-h-13 rounded-2xl bg-white font-heading text-[28px] font-extrabold shadow-[0_4px_0_var(--color-line)] active:translate-y-1 active:shadow-none disabled:opacity-50 [@media(min-height:860px)]:min-h-16 [@media(min-height:860px)]:text-3xl"
             >
               {k}
             </button>

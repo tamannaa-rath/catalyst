@@ -28,14 +28,15 @@ export function ChildLogin({ childId, name, hint, parentHint }: { childId: strin
 
   if (step === "login") {
     return (
-      <>
-        <div className="flex flex-col items-center gap-1 text-center">
-          <span className="flex size-16 items-center justify-center rounded-full bg-brand-soft font-heading text-3xl font-extrabold">{name.charAt(0)}</span>
-          <h1 className="text-[32px] leading-tight font-extrabold">Hi {name}!</h1>
+      // Tighter spacing than other screens: the pictures and the keypad both fit on a 360×800 phone.
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-center gap-3">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-soft font-heading text-2xl font-extrabold">{name.charAt(0)}</span>
+          <h1 className="text-[28px] leading-tight font-extrabold">Hi {name}!</h1>
         </div>
         <DemoHint text={hint} />
-        <p className="font-extrabold text-muted">1. Tap your secret picture</p>
-        <Pictures selected={picture} onPick={(p) => { setPicture(p); setError(null); }} />
+        <p className="text-sm font-extrabold text-muted">1. Tap your secret picture</p>
+        <Pictures compact selected={picture} onPick={(p) => { setPicture(p); setError(null); }} />
         <div className={picture ? "" : "pointer-events-none opacity-40"}>
           <PinPad label="2. Your 4 numbers" disabled={!picture || busy || locked} wrong={!!error}
             onComplete={(pin) => start(async () => done(await childLogin(childId, picture!, pin)))} />
@@ -44,7 +45,7 @@ export function ChildLogin({ childId, name, hint, parentHint }: { childId: strin
         <button type="button" onClick={() => { setStep("gate"); setError(null); }} className="min-h-11 font-extrabold text-brand">
           Forgot? Ask a grown-up
         </button>
-      </>
+      </div>
     );
   }
 

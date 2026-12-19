@@ -6,14 +6,16 @@ import { PinPad } from "@/components/PinPad";
 import { Button } from "@/components/ui";
 import { PICTURES, type Picture as PictureName } from "@/lib/pictures";
 
-// The six secret pictures as big buttons.
-export function Pictures({ onPick, selected }: { onPick: (p: PictureName) => void; selected: PictureName | null }) {
+// The six secret pictures as big buttons. compact: shorter tiles, for the login screen that also has the keypad.
+export function Pictures({ onPick, selected, compact }: { onPick: (p: PictureName) => void; selected: PictureName | null; compact?: boolean }) {
+  // 56px tiles on short phones, 64px on most, 80px on tall ones.
+  const tile = compact ? "h-14 [@media(min-height:700px)]:h-16 [@media(min-height:860px)]:h-20" : "aspect-square";
   return (
-    <div className="grid grid-cols-3 gap-3" role="radiogroup" aria-label="Secret picture">
+    <div className={`grid grid-cols-3 ${compact ? "gap-2" : "gap-3"}`} role="radiogroup" aria-label="Secret picture">
       {PICTURES.map((p) => (
         <button key={p} type="button" role="radio" aria-checked={selected === p} aria-label={pictureLabel(p)} onClick={() => onPick(p)}
-          className={`flex aspect-square items-center justify-center rounded-2xl bg-white shadow-[0_4px_0_var(--color-line)] ${selected === p ? "ring-4 ring-brand" : ""}`}>
-          <Picture name={p} size={48} />
+          className={`flex ${tile} items-center justify-center rounded-2xl bg-white shadow-[0_4px_0_var(--color-line)] ${selected === p ? "ring-4 ring-brand" : ""}`}>
+          <Picture name={p} size={compact ? 40 : 48} />
         </button>
       ))}
     </div>
