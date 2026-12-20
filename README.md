@@ -52,6 +52,7 @@ So the gaps show up weeks later, in the exam.
 - **Revision that targets the actual mistake.** A missed question comes back two days later, reworded but testing **the same fact**, with the same right answer. Code checks the answer; the AI isn't just trusted. Two right in a row and it counts as learned.
 - **Mistakes explained, not just marked.** Each wrong option records the misconception behind it. That one piece of data drives the child's feedback, the teacher's reteach tip and the parent's report.
 - **Hindi where it matters.** The parent's weekly report comes in English and Hindi.
+- **Works without signal.** Today's quiz saves itself on the phone. With no signal, the child still plays it, and the answers are sent automatically when the signal comes back.
 
 ---
 
@@ -157,6 +158,25 @@ Each quiz mixes **today's lesson** with **revision**:
 | 15 | 9 | 6 |
 
 The quiz opens at 4 PM and closes at 9 PM. A child who missed earlier days gets **catch-up** questions from those lessons.
+
+### Without signal
+
+Many families have patchy mobile data, so the quiz doesn't depend on it:
+
+```mermaid
+flowchart LR
+    A["📶 Child opens Catalyst<br/>with signal"] --> B["📥 Today's quiz saves<br/>itself on the phone"]
+    B --> C{"Signal later?"}
+    C -->|"yes"| D["Plays online as usual"]
+    C -->|"no, or drops mid-quiz"| E["📴 Plays the saved copy<br/>answers checked on the phone"]
+    E --> F["Answers wait on the phone"]
+    F -->|"signal back"| G["✅ Sent automatically<br/>streak, revision, teacher summary"]
+```
+
+- **How:** a service worker keeps a copy of a small "play without signal" page. Opening Catalyst with no signal shows the quizzes saved on that phone. If the signal drops in the middle of a quiz, a *Keep playing without signal* link carries on from the same question.
+- **Answers stay hidden.** The saved copy holds no readable answers, only a fingerprint (sha256) of the right option. The phone learns whether a pick was right only after the child picks. Each explanation is locked (AES-GCM) with a key made from the right answer, so it opens only after answering. Someone determined could work it out with developer tools; nothing is visible in the page.
+- **Counts the same.** Answers sent later go through the same code as online answers: first answer counts, revision memory, streaks and the teacher's summary.
+- **Can't be faked.** Each saved quiz carries a signed token (HMAC), so answers can only be sent in for the child who downloaded it. Answers more than 3 days late don't count.
 
 ### Revision memory
 
@@ -375,6 +395,7 @@ A few things to know:
 - ✅ **Consent:** a parent's consent is recorded before any child data is shown.
 - ⏱️ **Daily AI limits** per teacher protect the shared demo's quota.
 - 🛡️ **Headers:** `X-Frame-Options: DENY`, `nosniff`, a strict referrer policy, and camera and microphone allowed only for this site.
+- 📴 **Offline answers** are signed per child and quiz, so nobody can send in answers for someone else.
 - 🎭 **All demo data is made up.**
 
 ---
@@ -477,6 +498,7 @@ catalyst/
 - **The class link is shared by hand** on WhatsApp. Next: the WhatsApp Business API, with the weekly report sent as a message.
 - **The demo clock.** "Today" is a setting, so you can move through the days. Real use would follow the actual date.
 - **Language.** The child's quiz is in English; the parent's report is in English and Hindi. Next: quizzes in Hindi and other Indian languages.
+- **Offline needs one visit with signal.** The quiz has to be saved once (any time that day). The teacher's side and the weekly report still need a connection. Not yet tested on very old Android phones.
 - **Carry the flame.** The same quiz, as a running game.
 
 ---

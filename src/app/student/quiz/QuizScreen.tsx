@@ -3,13 +3,17 @@
 import Link from "next/link";
 import { Button } from "@/components/ui";
 import type { Quiz } from "@/lib/student";
-import { useQuizRun } from "./useQuizRun";
+import { type QuizRun, useQuizRun } from "./useQuizRun";
 
 const CHEERS = ["Nice one!", "You got it!", "Brilliant!", "Spot on!", "Yes!"];
 
 // S4 · Pick an answer, then Check. S4b · Wrong: right answer + why. S4c · Last question → Finish.
 export function QuizScreen({ quiz }: { quiz: Quiz }) {
-  const run = useQuizRun(quiz);
+  return <QuizView run={useQuizRun(quiz)} />;
+}
+
+// How the quiz looks. Used online (answers checked by the server) and offline (checked on the phone).
+export function QuizView({ run, closeHref = "/student", offline = false }: { run: QuizRun; closeHref?: string; offline?: boolean }) {
   const { question: q, result, picked } = run;
   if (!q) return null;
 
@@ -25,7 +29,7 @@ export function QuizScreen({ quiz }: { quiz: Quiz }) {
     <div className="flex min-h-[calc(100dvh-3rem)] flex-col gap-5">
       {/* Top: close + progress */}
       <div className="flex items-center gap-3">
-        <Link href="/student" aria-label="Close quiz" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-2xl font-extrabold text-muted no-underline shadow-[0_3px_0_var(--color-line)]">
+        <Link href={closeHref} aria-label="Close quiz" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-2xl font-extrabold text-muted no-underline shadow-[0_3px_0_var(--color-line)]">
           ×
         </Link>
         <div className="h-4 flex-1 overflow-hidden rounded-full bg-white" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Quiz progress">
@@ -73,7 +77,20 @@ export function QuizScreen({ quiz }: { quiz: Quiz }) {
 
       {/* Bottom: Check, or the result */}
       <div className="mt-auto flex flex-col gap-3" aria-live="polite">
-        {run.error && <p role="alert" className="rounded-2xl bg-oops-bg p-3 font-bold text-oops-ink">{run.error}</p>}
+        {offline && (
+          <p className="rounded-2xl bg-white p-3 text-sm font-bold text-muted">📴 No signal needed. Answers are saved on this phone and sent when you&apos;re back online.</p>
+        )}
+        {run.error && (
+          <div role="alert" className="flex flex-col gap-2 rounded-2xl bg-oops-bg p-3 font-bold text-oops-ink">
+            <p>{run.error}</p>
+            {/* A plain link (not <Link>): with no signal, the phone's saved copy of the offline page opens */}
+            {run.offlineHref && (
+              <a href={run.offlineHref} className="font-extrabold text-brand underline">
+                Keep playing without signal
+              </a>
+            )}
+          </div>
+        )}
 
         {!result ? (
           <Button onClick={run.check} disabled={picked === null || run.checking}>

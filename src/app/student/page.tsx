@@ -8,6 +8,7 @@ import { split } from "@/lib/quiz";
 import { pickRevision } from "@/lib/revision";
 import { classLitToday, streakFor, todayLesson, todaysQuiz, weekFor } from "@/lib/student";
 import { startQuiz } from "./actions";
+import { SaveForOffline } from "./SaveForOffline";
 
 // S3 · Student home
 export default function StudentHome() {
@@ -95,6 +96,8 @@ async function Home() {
           </>
         )}
       </div>
+
+      {lesson && !finished && <SaveForOffline />}
 
       {/* This week */}
       <Card>

@@ -25,3 +25,8 @@ export function mondayOf(day: string): string {
 export function shortDate(day: string): string {
   return toDate(day).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 }
+
+// Whole days from a to b ("2026-12-18" → "2026-12-21" is 3). Negative if b is earlier.
+export function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+}
