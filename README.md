@@ -22,6 +22,7 @@ Next.js 16 · React 19 · Tailwind CSS 4 · Supabase · Google Gemini · Vercel
 - [How it works](#how-it-works)
 - [Data model](#data-model)
 - [Security and privacy](#security-and-privacy)
+- [Testing](#testing)
 - [Run it yourself](#run-it-yourself)
 - [Deploy on Vercel](#deploy-on-vercel)
 - [Project structure](#project-structure)
@@ -52,6 +53,7 @@ So the gaps show up weeks later, in the exam.
 - **Revision that targets the actual mistake.** A missed question comes back two days later, reworded but testing **the same fact**, with the same right answer. Code checks the answer; the AI isn't just trusted. Two right in a row and it counts as learned.
 - **Mistakes explained, not just marked.** Each wrong option records the misconception behind it. That one piece of data drives the child's feedback, the teacher's reteach tip and the parent's report.
 - **Hindi where it matters.** The parent's weekly report comes in English and Hindi.
+- **🔊 Read aloud.** Every question, answer and explanation can be read out in an Indian English voice, for children still learning to read. It uses the phone's own voice, so it works offline too.
 - **Works without signal.** Today's quiz saves itself on the phone. With no signal, the child still plays it, and the answers are sent automatically when the signal comes back.
 
 ---
@@ -400,6 +402,29 @@ A few things to know:
 
 ---
 
+## Testing
+
+**170 automated end-to-end checks** in [`tests/`](tests/). A real browser clicks through Catalyst as a teacher, parent and child, against a stand-in database and AI, so the tests need no keys and touch no real data.
+
+| Area | What's checked |
+|---|---|
+| Teacher | Lessons, chapter PDFs and broken files, board photos, background quiz-making with a slow, failed or stuck AI, daily AI limits |
+| Child | Picture + PIN login and lockout, two weeks of quizzes, streaks, revision of the exact mistake, catch-up, read-aloud |
+| Parent | Setup and consent, adding a child, pass-the-phone, the weekly report in English and Hindi |
+| Reliability | Dropped connections on Check and Finish, two tabs answering one question, **playing with the network cut and syncing later**, forged offline tokens |
+| Going public | Health check, security headers, demo tools need a login, demo reset |
+
+```bash
+pip install playwright && python -m playwright install chromium
+python tests/run.py
+```
+
+The SQL (`supabase/*.sql`, including `reset_demo()`) was tested separately on a real Postgres.
+
+**Not tested yet:** real classrooms and families, very old Android phones, screen readers such as TalkBack, and the quality of real Gemini questions at scale (the verifier AI checks each one at runtime).
+
+---
+
 ## Run it yourself
 
 **You need:** Node.js 20+, a free [Supabase](https://supabase.com) project, and a [Google AI Studio](https://aistudio.google.com) API key.
@@ -507,4 +532,4 @@ catalyst/
 
 [Tamanna Rath](https://github.com/tamannaa-rath) 🌷
 
-</div>
+**AI assistance:** I used Claude (Anthropic) to help write much of the code, SQL, tests and documentation, under my direction. The idea, product decisions, design and testing on real devices are mine. At runtime, Catalyst uses Google Gemini to read board photos, write and check questions, and write the teacher's summaries and parents' reports.
