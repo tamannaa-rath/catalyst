@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ReadAloud } from "@/components/ReadAloud";
 import { Button } from "@/components/ui";
 import type { Quiz } from "@/lib/student";
 import { type QuizRun, useQuizRun } from "./useQuizRun";
@@ -37,9 +38,13 @@ export function QuizView({ run, closeHref = "/student", offline = false }: { run
         </div>
       </div>
 
-      <span className={`self-start rounded-full px-3 py-1 text-[13px] font-extrabold ${tag.style}`}>
-        {run.index + 1} of {run.total} · {tag.label}
-      </span>
+      <div className="flex items-center justify-between gap-2">
+        <span className={`rounded-full px-3 py-1 text-[13px] font-extrabold ${tag.style}`}>
+          {run.index + 1} of {run.total} · {tag.label}
+        </span>
+        {/* key: a new question gets a fresh button (and stops any reading of the last one) */}
+        <ReadAloud key={q.id} text={`${q.stem} ${q.options.map((o, i) => `Answer ${i + 1}: ${o}.`).join(" ")}`} />
+      </div>
 
       <h1 className="text-[26px] leading-snug font-extrabold">{q.stem}</h1>
 
@@ -107,6 +112,13 @@ export function QuizView({ run, closeHref = "/student", offline = false }: { run
               </>
             )}
             <p className="font-semibold">{result.why}</p>
+            <div className="self-start">
+              <ReadAloud
+                small
+                label="Read this"
+                text={`${result.correct ? CHEERS[run.index % CHEERS.length] : `Not quite. The right answer is ${q.options[result.answerIndex]}.`} ${result.why}`}
+              />
+            </div>
             {result.already && (
               <p className="text-sm font-bold text-muted">You answered this one before, so your first answer counts.</p>
             )}
