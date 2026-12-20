@@ -10,6 +10,14 @@ A daily quiz for Indian schools that runs on one shared family phone, with no ap
 
 Next.js 16 · React 19 · Tailwind CSS 4 · Supabase · Google Gemini · Vercel
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/1-teacher-quiz-ready.png" width="240" alt="Teacher: quiz ready with a WhatsApp link"><br><b>Teacher</b><br>Lesson in, checked quiz out</td>
+    <td align="center"><img src="docs/screenshots/2-child-quiz.png" width="240" alt="Child: a quiz question with Read aloud"><br><b>Child</b><br>5 minutes on the family phone</td>
+    <td align="center"><img src="docs/screenshots/3-parent-report-hindi.png" width="240" alt="Parent: weekly report in Hindi"><br><b>Parent</b><br>A weekly report in Hindi</td>
+  </tr>
+</table>
+
 </div>
 
 ---
@@ -18,6 +26,7 @@ Next.js 16 · React 19 · Tailwind CSS 4 · Supabase · Google Gemini · Vercel
 
 - [The problem](#the-problem)
 - [What Catalyst does](#what-catalyst-does)
+- [Screens](#screens)
 - [Try it](#try-it)
 - [How it works](#how-it-works)
 - [Data model](#data-model)
@@ -27,7 +36,7 @@ Next.js 16 · React 19 · Tailwind CSS 4 · Supabase · Google Gemini · Vercel
 - [Deploy on Vercel](#deploy-on-vercel)
 - [Project structure](#project-structure)
 - [Limitations and next steps](#limitations-and-next-steps)
-- [How this was built](#how-this-was-built)
+- [Built by](#built-by)
 
 ---
 
@@ -55,6 +64,18 @@ So the gaps show up weeks later, in the exam.
 - **Hindi where it matters.** The parent's weekly report comes in English and Hindi.
 - **🔊 Read aloud.** Every question, answer and explanation can be read out in an Indian English voice, for children still learning to read. It uses the phone's own voice, so it works offline too.
 - **Works without signal.** Today's quiz saves itself on the phone. With no signal, the child still plays it, and the answers are sent automatically when the signal comes back.
+
+---
+
+## Screens
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/4-child-feedback.png" width="240" alt="A wrong answer: the right answer and why"><br><b>Mistakes explained</b><br>The right answer and why, then it comes back as revision</td>
+    <td align="center"><img src="docs/screenshots/5-morning-summary.png" width="240" alt="Teacher's morning summary for class 7B"><br><b>Next morning</b><br>Who practised, what confused the class, a 2-minute reteach</td>
+    <td align="center"><img src="docs/screenshots/6-offline.png" width="240" alt="No signal: saved quiz still plays"><br><b>No signal</b><br>The saved quiz still plays and syncs later</td>
+  </tr>
+</table>
 
 ---
 
@@ -531,5 +552,3 @@ catalyst/
 ## Built By
 
 [Tamanna Rath](https://github.com/tamannaa-rath) 🌷
-
-**AI assistance:** I used Claude (Anthropic) to help write much of the code, SQL, tests and documentation, under my direction. The idea, product decisions, design and testing on real devices are mine. At runtime, Catalyst uses Google Gemini to read board photos, write and check questions, and write the teacher's summaries and parents' reports.
