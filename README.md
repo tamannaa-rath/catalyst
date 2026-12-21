@@ -6,7 +6,9 @@
 
 A daily quiz for Indian schools that runs on one shared family phone, with no app to install.
 
-**[Open the live demo →](https://catalyst-inky-eight.vercel.app/)**
+**[Open the live site →](https://catalyst-inky-eight.vercel.app/)** 
+
+**[Watch the demo video ▶](https://www.youtube.com/watch?v=rTqqQrS8dtI)**
 
 Next.js 16 · React 19 · Tailwind CSS 4 · Supabase · Google Gemini · Vercel
 
